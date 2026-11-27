@@ -65,6 +65,28 @@ class OrderEndpoint extends CollectionEndpointAbstract
     }
 
     /**
+     * Change an order as the admin order page does.
+     *
+     * Fields left out keep their value. A change of address country, postal code or tax exemption
+     * prices the order again. Once the order is shipped, completed or closed, its addresses and tax
+     * details no longer change (422 `order.details_locked`, see ApiException::getErrorCode()).
+     * A status change runs its automations unless `silent` is true.
+     *
+     * Needs an admin API key with the `commerce.orders.view` and `commerce.orders.edit` scopes.
+     *
+     * @param int $orderId
+     * @param array $data email, companyName, companyVat, isTaxExempt, channelId, languageId,
+     *                    billingAddress, shippingAddress, status, silent.
+     *
+     * @return Order
+     * @throws ApiException
+     */
+    public function update($orderId, array $data)
+    {
+        return $this->rest_update($orderId, $data);
+    }
+
+    /**
      * Retrieve an order from the API.
      *
      * Will throw a ApiException if the page id is invalid or the resource cannot be found.

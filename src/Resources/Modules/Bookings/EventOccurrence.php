@@ -8,7 +8,7 @@ use Ominity\Api\Resources\ResourceFactory;
 class EventOccurrence extends BaseResource
 {
     /**
-     * Always 'bookings_event_occurence'
+     * Always 'bookings_event_occurrence'
      *
      * @var string
      */

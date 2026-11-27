@@ -33,12 +33,12 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
         $this->guzzleClient = $this->createMock(Client::class);
         $this->apiClient = new OminityApiClient($this->guzzleClient);
 
-        $this->apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $this->apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
     }
 
     public function testPerformHttpCallReturnsBodyAsObject()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
 
         $this->guzzleClient
             ->expects($this->once())
@@ -60,7 +60,7 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
         $this->expectExceptionMessage('Error executing API call (422: Unprocessable Entity): Non-existent parameter "recurringType" for this API call. Did you mean: "sequenceType"?');
         $this->expectExceptionCode(422);
 
-        $response = new Response(422, [], '{
+        $response = new Response(422, ['Content-Type' => 'application/json'], '{
             "status": 422,
             "title": "Unprocessable Entity",
             "detail": "Non-existent parameter \"recurringType\" for this API call. Did you mean: \"sequenceType\"?",
@@ -95,7 +95,7 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
         $this->expectExceptionMessage('Error executing API call (422: Unprocessable Entity): Non-existent parameter "recurringType" for this API call. Did you mean: "sequenceType"?');
         $this->expectExceptionCode(422);
 
-        $response = new Response(422, [], '{
+        $response = new Response(422, ['Content-Type' => 'application/json'], '{
             "status": 422,
             "title": "Unprocessable Entity",
             "detail": "Non-existent parameter \"recurringType\" for this API call. Did you mean: \"sequenceType\"?"
@@ -117,12 +117,42 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testPerformHttpCallCreatesApiExceptionForValidationErrorPayloads()
+    {
+        $this->expectException(ApiException::class);
+        $this->expectExceptionMessage('Error executing API call (422: Unprocessable Entity): The given data was invalid. Errors: event: The event field is required.');
+        $this->expectExceptionCode(422);
+
+        $response = new Response(422, ['Content-Type' => 'application/json'], '{
+            "message": "The given data was invalid.",
+            "errors": {
+                "event": [
+                    "The event field is required."
+                ]
+            }
+        }');
+
+        $this->guzzleClient
+            ->expects($this->once())
+            ->method('send')
+            ->willReturn($response);
+
+        try {
+            $this->apiClient->performHttpCall('GET', '');
+        } catch (ApiException $e) {
+            $this->assertSame('event', $e->getField());
+            $this->assertSame($response, $e->getResponse());
+
+            throw $e;
+        }
+    }
+
     public function testCanBeSerializedAndUnserialized()
     {
         $this->apiClient->setApiEndpoint("https://myominityproxy.local");
         $serialized = \serialize($this->apiClient);
 
-        $this->assertStringNotContainsString('test_foobarfoobarfoobarfoobarfoobar', $serialized, "API key should not be in serialized data or it will end up in caches.");
+        $this->assertStringNotContainsString('testfoobarfoobarfoobarfoobarfoob', $serialized, "API key should not be in serialized data or it will end up in caches.");
 
         /** @var OminityApiClient $client_copy */
         $client_copy = Liberator::liberate(unserialize($serialized));
@@ -132,15 +162,15 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($client_copy->usesOAuth());
         $this->assertEquals("https://myominityproxy.local", $client_copy->getApiEndpoint(), "The API endpoint should be remembered");
 
-        $this->assertNotEmpty($client_copy->customerPayments);
-        $this->assertNotEmpty($client_copy->payments);
-        $this->assertNotEmpty($client_copy->methods);
+        $this->assertNotEmpty($client_copy->commerce);
+        $this->assertNotEmpty($client_copy->cms);
+        $this->assertNotEmpty($client_copy->modules);
         // no need to assert them all.
     }
 
     public function testResponseBodyCanBeReadMultipleTimesIfMiddlewareReadsItFirst()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
 
         // Before the OminityApiClient gets the response, some middleware reads the body first.
         $bodyAsReadFromMiddleware = (string) $response->getBody();
@@ -187,11 +217,11 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
      */
     public function testCorrectRequestHeaders()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
         $fakeAdapter = new FakeHttpAdapter($response);
 
         $apiClient = new OminityApiClient($fakeAdapter);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
 
         $apiClient->performHttpCallToFullUrl('GET', '', '');
 
@@ -203,18 +233,18 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayHasKey('X-Ominity-Client-Info', $usedHeaders);
 
         # these should be exactly the expected values
-        $this->assertEquals('Bearer test_foobarfoobarfoobarfoobarfoobar', $usedHeaders['Authorization']);
+        $this->assertEquals('Bearer testfoobarfoobarfoobarfoobarfoob', $usedHeaders['Authorization']);
         $this->assertEquals('application/json', $usedHeaders['Accept']);
         $this->assertEquals('application/json', $usedHeaders['Content-Type']);
     }
 
     public function testAdditionalRequestHeadersAreAppliedToTheNextRequestOnly()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
         $fakeAdapter = new FakeHttpAdapter($response);
 
         $apiClient = new OminityApiClient($fakeAdapter);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
         $apiClient->setRequestHeaders([
             'X-Forwarded-For' => '203.0.113.10, 10.0.0.1',
             'X-Real-IP' => '203.0.113.10',
@@ -230,11 +260,11 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
 
     public function testTrackingEventEndpointReturnsTrackingEventResult()
     {
-        $response = new Response(200, [], '{"success": true, "visitorId": "648cd59e-8f79-40a7-a4de-1fb65b42c00c"}');
+        $response = json_decode('{"success": true, "visitorId": "648cd59e-8f79-40a7-a4de-1fb65b42c00c"}');
         $fakeAdapter = new FakeHttpAdapter($response);
 
         $apiClient = new OminityApiClient($fakeAdapter);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
 
         $result = $apiClient->tracking->events->track([
             'event' => 'page_view',
@@ -262,11 +292,11 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
      */
     public function testNoContentTypeWithoutProvidedBody()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
         $fakeAdapter = new FakeHttpAdapter($response);
 
         $apiClient = new OminityApiClient($fakeAdapter);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
 
         $apiClient->performHttpCallToFullUrl('GET', '');
 
@@ -275,11 +305,11 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
 
     public function testIfNoIdempotencyKeyIsSetNoReferenceIsIncludedInTheRequestHeaders()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
         $fakeAdapter = new FakeHttpAdapter($response);
 
         $apiClient = new OminityApiClient($fakeAdapter);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
 
         // ... Not setting an idempotency key here
 
@@ -297,11 +327,11 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
 
     public function testIdempotencyKeyIsNotUsedOnGetRequests()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
         $fakeAdapter = new FakeHttpAdapter($response);
 
         $apiClient = new OminityApiClient($fakeAdapter);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
         $apiClient->setIdempotencyKey('idempotentFooBar');
 
         $apiClient->performHttpCallToFullUrl('GET', '');
@@ -311,11 +341,11 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
 
     public function testIdempotencyKeyResetsAfterEachRequest()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
         $fakeAdapter = new FakeHttpAdapter($response);
 
         $apiClient = new OminityApiClient($fakeAdapter);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
         $apiClient->setIdempotencyKey('idempotentFooBar');
         $this->assertEquals('idempotentFooBar', $apiClient->getIdempotencyKey());
 
@@ -326,13 +356,13 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
 
     public function testItUsesTheIdempotencyKeyGenerator()
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
         $fakeAdapter = new FakeHttpAdapter($response);
         $fakeIdempotencyKeyGenerator = new FakeIdempotencyKeyGenerator;
         $fakeIdempotencyKeyGenerator->setFakeKey('fake-idempotency-key');
 
         $apiClient = new OminityApiClient($fakeAdapter, null, $fakeIdempotencyKeyGenerator);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
         $this->assertNull($apiClient->getIdempotencyKey());
 
         $apiClient->performHttpCallToFullUrl('POST', '');
@@ -350,11 +380,11 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
      */
     private function assertIdempotencyKeyIsUsedForMethod($httpMethod)
     {
-        $response = new Response(200, [], '{"resource": "payment"}');
+        $response = new Response(200, ['Content-Type' => 'application/json'], '{"resource": "payment"}');
         $fakeAdapter = new FakeHttpAdapter($response);
 
         $apiClient = new OminityApiClient($fakeAdapter);
-        $apiClient->setApiKey('test_foobarfoobarfoobarfoobarfoobar');
+        $apiClient->setApiKey('testfoobarfoobarfoobarfoobarfoob');
         $apiClient->setIdempotencyKey('idempotentFooBar');
 
         $apiClient->performHttpCallToFullUrl($httpMethod, '');

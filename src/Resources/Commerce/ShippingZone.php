@@ -90,7 +90,7 @@ class ShippingZone extends BaseResource
         
         return $this->client->commerce->shippingMethods->all([
             'filter' => [
-                'zone' => $this->id
+                'zoneId' => $this->id
             ]
         ]);
     }

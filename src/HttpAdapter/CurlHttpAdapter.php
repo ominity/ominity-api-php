@@ -229,23 +229,18 @@ final class CurlHttpAdapter implements HttpAdapterInterface
         }
 
         if ($statusCode >= 400) {
-            $message = "Error executing API call ({$body->status}: {$body->title}): {$body->detail}";
-
-            $field = null;
-
-            if (! empty($body->field)) {
-                $field = $body->field;
-            }
-
-            if (isset($body->_links, $body->_links->documentation)) {
-                $message .= ". Documentation: {$body->_links->documentation->href}";
-            }
+            $error = ApiException::describeErrorPayload($body, $statusCode);
+            $message = "Error executing API call ({$error['status']}: {$error['title']}): {$error['detail']}";
 
             if ($httpBody) {
                 $message .= ". Request body: {$httpBody}";
             }
 
-            throw new ApiException($message, $statusCode, $field);
+            if (! empty($error['documentation_url'])) {
+                $message .= ". Documentation: {$error['documentation_url']}";
+            }
+
+            throw (new ApiException($message, $statusCode, $error['field']))->setErrorPayload($body);
         }
 
         return $body;

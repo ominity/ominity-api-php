@@ -21,6 +21,21 @@ class PageComponentField extends BaseResource
     public $id;
 
     /**
+     * Slug of the component field.
+     *
+     * @var string
+     */
+    public $slug;
+
+    /**
+     * Type of the component field.
+     *
+     * @see \Ominity\Api\Types\ComponentFieldType
+     * @var string
+     */
+    public $type;
+
+    /**
      * The ID of the page component of this page component field.
      *
      * @var int

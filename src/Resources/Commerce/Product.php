@@ -300,7 +300,7 @@ class Product extends BaseResource
         
         return $this->client->commerce->productGroups->all([
             'filter' => [
-                'product' => $this->id
+                'productId' => $this->id
             ]
         ]);
     }

@@ -4,6 +4,8 @@ namespace Ominity\Api;
 
 use Ominity\Api\Endpoints\Cms\CmsEndpointCollection;
 use Ominity\Api\Endpoints\Commerce\CommerceEndpointCollection;
+use Ominity\Api\Endpoints\GraphQLEndpoint;
+use Ominity\Api\Endpoints\MeEndpoint;
 use Ominity\Api\Endpoints\Modules\ModulesEndpointCollection;
 use Ominity\Api\Endpoints\Settings\SettingsEndpointCollection;
 use Ominity\Api\Endpoints\Tracking\TrackingEndpointCollection;
@@ -19,7 +21,7 @@ class OminityApiClient
     /**
      * Version of our client.
      */
-    public const CLIENT_VERSION = "1.4.0";
+    public const CLIENT_VERSION = "1.5.0";
 
     /**
      * Endpoint of the remote API.
@@ -90,6 +92,20 @@ class OminityApiClient
      * @var ModulesEndpointCollection
      */
     public $modules;
+
+    /**
+     * GraphQL endpoint (API keys only).
+     *
+     * @var GraphQLEndpoint
+     */
+    public $graphql;
+
+    /**
+     * Who the request authenticates as: a user, or the API key itself.
+     *
+     * @var MeEndpoint
+     */
+    public $me;
     
     /**
      * @var string
@@ -160,6 +176,8 @@ class OminityApiClient
         $this->users = new UserEndpoint($this);
         $this->modules = new ModulesEndpointCollection($this);
         $this->tracking = new TrackingEndpointCollection($this);
+        $this->graphql = new GraphQLEndpoint($this);
+        $this->me = new MeEndpoint($this);
     }
 
     protected function initializeVersionStrings()

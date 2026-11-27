@@ -150,7 +150,7 @@ class Category extends BaseResource
 
         return $this->client->commerce->categories->all([
             'filter' => [
-                'parent' => $this->id
+                'parentId' => $this->id
             ]
         ]);
     }

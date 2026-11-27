@@ -197,7 +197,7 @@ class Category extends BaseResource
 
         return $this->client->modules->knowledgebase->categories->all([
             'filter' => [
-                'parent' => $this->id
+                'parentId' => $this->id
             ]
         ]);
     }

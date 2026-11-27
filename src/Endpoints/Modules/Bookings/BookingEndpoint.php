@@ -99,9 +99,55 @@ class BookingEndpoint extends CollectionEndpointAbstract
     }
 
     /**
-     * Update a specific Booking resource
+     * Move a booking and all its participants to another event occurrence.
      *
-     * Will throw a ApiException if the booking id is invalid or the resource cannot be found.
+     * The booking keeps its number, status and order; the price is not recalculated. The API
+     * refuses (422, reason in `errors.booking`) a cancelled or rescheduled booking, a booking
+     * awaiting a reschedule, the occurrence it is already on, a cancelled occurrence, and an
+     * occurrence without capacity unless `ignoreCapacity` is true.
+     *
+     * Needs an admin API key with the `bookings.manage` scope. Customers move their own booking
+     * through a reschedule request instead, see reschedule().
+     *
+     * @param int $bookingId
+     * @param string $eventOccurrenceId ID (UUID) of the occurrence to move the booking to.
+     * @param array $options Optional flags:
+     *                       - resetParticipants (bool): reset every participant's attendance to "pending".
+     *                       - notify (bool): email the customer a new booking confirmation.
+     *                       - ignoreCapacity (bool): move even when the occurrence would exceed its capacity.
+     * @return Booking
+     * @throws ApiException
+     */
+    public function move($bookingId, $eventOccurrenceId, array $options = [])
+    {
+        if (empty($bookingId)) {
+            throw new ApiException("Invalid booking ID.");
+        }
+
+        if (empty($eventOccurrenceId)) {
+            throw new ApiException("Invalid event occurrence ID.");
+        }
+
+        $body = ['eventOccurrenceId' => (string) $eventOccurrenceId];
+
+        foreach (['resetParticipants', 'notify', 'ignoreCapacity'] as $option) {
+            if (array_key_exists($option, $options) && $options[$option] !== null) {
+                $body[$option] = (bool) $options[$option];
+            }
+        }
+
+        return parent::rest_update($bookingId, $body);
+    }
+
+    /**
+     * Update a booking.
+     *
+     * `PATCH /modules/bookings/{booking}` only moves a booking to another occurrence now, so this
+     * calls move() with the `eventOccurrenceId` (or the old misspelt `eventOccurenceId`) and the
+     * move options in $data. `customerId`, `status` and `customFields` can no longer be changed
+     * and are left out.
+     *
+     * @deprecated since 1.5.0, use move($bookingId, $eventOccurrenceId, $options).
      *
      * @param int $bookingId
      * @param array $data
@@ -110,11 +156,25 @@ class BookingEndpoint extends CollectionEndpointAbstract
      */
     public function update($bookingId, array $data = [])
     {
+        @trigger_error(
+            'BookingEndpoint::update() is deprecated since 1.5.0, use BookingEndpoint::move() instead.',
+            E_USER_DEPRECATED
+        );
+
         if (empty($bookingId)) {
             throw new ApiException("Invalid booking ID.");
         }
 
-        return parent::rest_update($bookingId, $data);
+        $eventOccurrenceId = $data['eventOccurrenceId'] ?? $data['eventOccurenceId'] ?? null;
+
+        if (empty($eventOccurrenceId)) {
+            throw new ApiException(
+                "A booking update only moves the booking to another event occurrence: pass 'eventOccurrenceId'. "
+                . "Its customer, status and custom fields can no longer be changed through the API."
+            );
+        }
+
+        return $this->move($bookingId, $eventOccurrenceId, $data);
     }
 
     /**
@@ -180,8 +240,8 @@ class BookingEndpoint extends CollectionEndpointAbstract
      * Reschedule a booking
      * 
      * An active reschedule request is required to reschedule a booking. 
-     * You can change the event occurrence id of a booking without a 
-     * reschedule request by updating the booking directly.
+     * With an admin API key (`bookings.manage`) a booking can be moved to
+     * another occurrence without a reschedule request, see move().
      *
      * Will throw a ApiException if the booking id is invalid or the resource cannot be found.
      *

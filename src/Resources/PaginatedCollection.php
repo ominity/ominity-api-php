@@ -43,9 +43,9 @@ abstract class PaginatedCollection extends BaseCollection
 
         $result = $this->client->performHttpCallToFullUrl(OminityApiClient::HTTP_GET, $this->_links->next->href);
 
-        $collection = new static($this->client, $result->count, $result->_links);
+        $collection = new static($this->client, $result->count ?? 0, $result->_links ?? null);
 
-        foreach ($result->_embedded->{$collection->getCollectionResourceName()} as $dataResult) {
+        foreach ($result->_embedded->{$collection->getCollectionResourceName()} ?? [] as $dataResult) {
             $collection[] = ResourceFactory::createFromApiResult($dataResult, $this->createResourceObject());
         }
 
@@ -66,9 +66,9 @@ abstract class PaginatedCollection extends BaseCollection
 
         $result = $this->client->performHttpCallToFullUrl(OminityApiClient::HTTP_GET, $this->_links->previous->href);
 
-        $collection = new static($this->client, $result->count, $result->_links);
+        $collection = new static($this->client, $result->count ?? 0, $result->_links ?? null);
 
-        foreach ($result->_embedded->{$collection->getCollectionResourceName()} as $dataResult) {
+        foreach ($result->_embedded->{$collection->getCollectionResourceName()} ?? [] as $dataResult) {
             $collection[] = ResourceFactory::createFromApiResult($dataResult, $this->createResourceObject());
         }
 
@@ -112,7 +112,7 @@ abstract class PaginatedCollection extends BaseCollection
                     yield $item;
                 }
 
-                if (($iterateBackwards && ! $page->hasPrevious()) || ! $page->hasNext()) {
+                if ($iterateBackwards ? ! $page->hasPrevious() : ! $page->hasNext()) {
                     break;
                 }
 

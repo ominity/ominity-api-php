@@ -108,6 +108,53 @@ class CustomerOrderEndpoint extends CollectionEndpointAbstract
     }
 
     /**
+     * Cancel an unpaid order of a specific Customer.
+     *
+     * @param Customer $customer
+     * @param int $orderId
+     * @return Order
+     *
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function cancelFor(Customer $customer, $orderId)
+    {
+        return $this->cancelForId($customer->id, $orderId);
+    }
+
+    /**
+     * Cancel an unpaid order of a specific Customer ID.
+     *
+     * Only a draft, or an order waiting for payment without a payment in progress, can be
+     * cancelled. Orders are never deleted: the cancelled order is returned and its invoice is
+     * settled as the billing settings say. The API refuses an order that was paid, shipped or
+     * completed (422 `order.not_cancellable`) or that has a payment in progress (422
+     * `order.payment_in_progress`); see ApiException::getErrorCode(). Cancelling a cancelled order
+     * returns it as it is.
+     *
+     * Works with a user access token of a member who may place orders for the customer.
+     *
+     * @param int $customerId
+     * @param int $orderId
+     * @return Order
+     *
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function cancelForId($customerId, $orderId)
+    {
+        if (empty($customerId)) {
+            throw new ApiException("Customer ID is empty.");
+        }
+
+        if (empty($orderId)) {
+            throw new ApiException("Order ID is empty.");
+        }
+
+        $this->setPathVariables(['customerId' => $customerId]);
+
+        return parent::rest_delete($orderId);
+    }
+
+    /**
      * Retrieves a collection of orders for a specific Customer.
      *
      * @param Customer $customer
@@ -125,6 +172,9 @@ class CustomerOrderEndpoint extends CollectionEndpointAbstract
 
      /**
      * Retrieves a collection of orders for a specific Customer ID.
+     *
+     * The list is paginated (250 per page by default; it used to return every order). Use iteratorForId()
+     * to walk every order.
      *
      * @param int $customerId
      * @param int $page The page number to request

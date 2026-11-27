@@ -4,6 +4,7 @@ namespace Ominity\Api\Endpoints\Cms;
 
 use Ominity\Api\Resources\LazyCollection;
 use Ominity\Api\Endpoints\CollectionEndpointAbstract;
+use Ominity\Api\OminityApiClient;
 use Ominity\Api\Resources\Cms\Page;
 use Ominity\Api\Resources\Cms\PageComponent;
 use Ominity\Api\Resources\Cms\PageComponentCollection;
@@ -14,6 +15,20 @@ class PageComponentEndpoint extends CollectionEndpointAbstract
      * @var string
      */
     protected $resourcePath = "cms/pages/{pageId}/components";
+
+    /**
+     * One field value of a page component.
+     *
+     * @var PageComponentFieldEndpoint
+     */
+    public PageComponentFieldEndpoint $fields;
+
+    public function __construct(OminityApiClient $client)
+    {
+        parent::__construct($client);
+
+        $this->fields = new PageComponentFieldEndpoint($client);
+    }
 
     /**
      * @inheritDoc
@@ -32,7 +47,43 @@ class PageComponentEndpoint extends CollectionEndpointAbstract
     }
 
     /**
-     * List the transactions for a specific Page.
+     * Retrieve one published component of a specific Page, with its field values.
+     *
+     * @param Page $page
+     * @param int $pageComponentId
+     * @param array $parameters
+     * @return PageComponent
+     *
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function getFor(Page $page, $pageComponentId, array $parameters = [])
+    {
+        return $this->getForId($page->id, $pageComponentId, $parameters);
+    }
+
+    /**
+     * Retrieve one published component of a specific Page ID, with its field values.
+     *
+     * Components nested in a dynamic zone are found when every component they are nested in is
+     * published too, as the page's `content` include renders them. Drafts and scheduled
+     * components are a 404.
+     *
+     * @param int $pageId
+     * @param int $pageComponentId
+     * @param array $parameters
+     * @return PageComponent
+     *
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function getForId($pageId, $pageComponentId, array $parameters = [])
+    {
+        $this->setPathVariables(['pageId' => $pageId]);
+
+        return parent::rest_read($pageComponentId, $parameters);
+    }
+
+    /**
+     * List the components for a specific Page.
      *
      * @param Page $page
      * @param array $parameters

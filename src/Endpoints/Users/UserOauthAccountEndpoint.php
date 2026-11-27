@@ -14,7 +14,7 @@ class UserOauthAccountEndpoint extends CollectionEndpointAbstract
     /**
      * @var string
      */
-    protected $resourcePath = "users{userId}/oauthaccounts";
+    protected $resourcePath = "users/{userId}/oauthaccounts";
 
     /**
      * @inheritDoc

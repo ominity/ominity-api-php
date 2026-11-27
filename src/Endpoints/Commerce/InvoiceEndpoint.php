@@ -36,6 +36,49 @@ class InvoiceEndpoint extends CollectionEndpointAbstract
     }
 
     /**
+     * Create a draft invoice.
+     *
+     * Totals and VAT are calculated from the lines. Pass `issue => true` to issue it right away
+     * (it gets its number), and `send => true` to also send it to the customer.
+     *
+     * Needs an admin API key with the `commerce.invoices.view` and `commerce.invoices.edit` scopes
+     * (`commerce.invoices.issue` / `commerce.invoices.send` for those flags).
+     *
+     * @param array $data customerId, currency, invoicedAt, dueAt, email, companyName, companyVat, taxExempt,
+     *                    billingAddress (firstName, lastName, street, number, additional, postalCode, city,
+     *                    region, country), notes, lines (title, description, quantity, unitAmount, taxGroupId),
+     *                    issue, send.
+     * @param array $filters
+     *
+     * @return Invoice
+     * @throws ApiException
+     */
+    public function create(array $data, array $filters = [])
+    {
+        return $this->rest_create($data, $filters);
+    }
+
+    /**
+     * Change a draft invoice.
+     *
+     * Fields left out keep their value; `lines`, when given, replaces the invoice's lines (a line
+     * with the `id` of an existing line keeps it). An issued invoice cannot be changed (422).
+     * `issue` and `send` work as on create().
+     *
+     * Needs an admin API key with the `commerce.invoices.view` and `commerce.invoices.edit` scopes.
+     *
+     * @param int $invoiceId
+     * @param array $data
+     *
+     * @return Invoice
+     * @throws ApiException
+     */
+    public function update($invoiceId, array $data)
+    {
+        return $this->rest_update($invoiceId, $data);
+    }
+
+    /**
      * Retrieve an invoice from the API.
      *
      * Will throw a ApiException if the page id is invalid or the resource cannot be found.

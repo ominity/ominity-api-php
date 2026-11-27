@@ -148,7 +148,7 @@ class InvoiceLine extends BaseResource
         }
 
         // Module: Bookings
-        if ($this->_embedded->item->resource === "bookings_booking") 
+        if (in_array($this->_embedded->item->resource, ["bookings_booking", "booking"], true)) 
         {
             return ResourceFactory::createFromApiResult(
                 $this->_embedded->item,

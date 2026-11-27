@@ -23,6 +23,13 @@ class Subscription extends BaseResource
     public $id;
 
     /**
+     * Readable reference; its format is configured per install.
+     *
+     * @var string|null
+     */
+    public $reference;
+
+    /**
      * The ID of the customer related to this subscription.
      *
      * @var int
@@ -216,5 +223,76 @@ class Subscription extends BaseResource
         }
 
         return $this->client->commerce->subscriptionIntervals->get($this->intervalId);
+    }
+
+    /**
+     * Get the plans the customer may change this subscription to.
+     *
+     * @return SubscriptionTransitionCollection
+     */
+    public function transitions()
+    {
+        return $this->client->commerce->customers->subscriptions->transitions->allForId($this->customerId, $this->id);
+    }
+
+    /**
+     * Quote a change of this subscription to another offer.
+     *
+     * @param int $toOfferId
+     * @param string|null $timing 'immediate' or 'period_end', when the policy lets the customer choose.
+     * @return SubscriptionChange
+     */
+    public function quoteChange(int $toOfferId, ?string $timing = null)
+    {
+        return $this->client->commerce->customers->subscriptions->changes->quoteForId($this->customerId, $this->id, $toOfferId, $timing);
+    }
+
+    /**
+     * Confirm a quoted change or cancellation of this subscription.
+     *
+     * @param SubscriptionChange $quote
+     * @return SubscriptionChange
+     */
+    public function confirm(SubscriptionChange $quote)
+    {
+        $subscriptions = $this->client->commerce->customers->subscriptions;
+
+        if ($quote->isCancellation()) {
+            return $subscriptions->cancellation->confirmForId($this->customerId, $this->id, $quote->id);
+        }
+
+        return $subscriptions->changes->confirmForId($this->customerId, $this->id, $quote->id);
+    }
+
+    /**
+     * Withdraw a scheduled change of this subscription.
+     *
+     * @param string $changeId
+     * @return null
+     */
+    public function withdrawChange(string $changeId)
+    {
+        return $this->client->commerce->customers->subscriptions->changes->cancelForId($this->customerId, $this->id, $changeId);
+    }
+
+    /**
+     * Quote the cancellation of this subscription.
+     *
+     * @param string|null $timing 'immediate' or 'period_end', when the policy lets the customer choose.
+     * @return SubscriptionChange
+     */
+    public function quoteCancellation(?string $timing = null)
+    {
+        return $this->client->commerce->customers->subscriptions->cancellation->quoteForId($this->customerId, $this->id, $timing);
+    }
+
+    /**
+     * Revoke the scheduled cancellation of this subscription.
+     *
+     * @return null
+     */
+    public function revokeCancellation()
+    {
+        return $this->client->commerce->customers->subscriptions->cancellation->revokeForId($this->customerId, $this->id);
     }
 }

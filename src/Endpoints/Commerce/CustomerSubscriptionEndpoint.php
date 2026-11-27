@@ -20,15 +20,40 @@ class CustomerSubscriptionEndpoint extends CollectionEndpointAbstract
     /**
      * RESTful subscription transition resource.
      *
+     * @deprecated Use `transitions` to list the plans, and `changes` to quote and confirm a change.
      * @var CustomerSubscirptionTransitionEndpoint
      */
     public CustomerSubscirptionTransitionEndpoint $transition;
+
+    /**
+     * The plans a subscription may change to.
+     *
+     * @var CustomerSubscriptionTransitionsEndpoint
+     */
+    public CustomerSubscriptionTransitionsEndpoint $transitions;
+
+    /**
+     * Plan changes: quote, confirm and withdraw.
+     *
+     * @var CustomerSubscriptionChangeEndpoint
+     */
+    public CustomerSubscriptionChangeEndpoint $changes;
+
+    /**
+     * Cancellation: quote, confirm and revoke.
+     *
+     * @var CustomerSubscriptionCancellationEndpoint
+     */
+    public CustomerSubscriptionCancellationEndpoint $cancellation;
 
     public function __construct(OminityApiClient $client)
     {
         parent::__construct($client);
         
         $this->transition = new CustomerSubscirptionTransitionEndpoint($client);
+        $this->transitions = new CustomerSubscriptionTransitionsEndpoint($client);
+        $this->changes = new CustomerSubscriptionChangeEndpoint($client);
+        $this->cancellation = new CustomerSubscriptionCancellationEndpoint($client);
     }
 
     /**
@@ -45,6 +70,47 @@ class CustomerSubscriptionEndpoint extends CollectionEndpointAbstract
     protected function getResourceObject()
     {
         return new Subscription($this->client);
+    }
+
+    /**
+     * Create (grant) a subscription for a specific Customer.
+     *
+     * @param Customer $customer
+     * @param array $data
+     * @param array $filters
+     * @return Subscription
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function createFor(Customer $customer, array $data, array $filters = [])
+    {
+        return $this->createForId($customer->id, $data, $filters);
+    }
+
+    /**
+     * Create (grant) a subscription for a specific Customer ID, as the admin "new subscription" page does.
+     *
+     * The subscription is granted or migrated without an order and billed from its `dueAt`.
+     * Customers subscribe themselves by ordering a subscription offer instead.
+     *
+     * Needs an admin API key with the `subscriptions.edit` scope.
+     *
+     * @param int $customerId
+     * @param array $data productId, intervalId, recurringAmount (value, currency), recurringAmountType
+     *                    ('inclusive' or 'exclusive'), dueAt and reason are required; optional firstAmount,
+     *                    status ('active' or 'pending'), autoRenew, isPausable, maxIntervals, trialDays, note.
+     * @param array $filters
+     * @return Subscription
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function createForId($customerId, array $data, array $filters = [])
+    {
+        if (empty($customerId)) {
+            throw new ApiException("Customer ID is empty.");
+        }
+
+        $this->setPathVariables(['customerId' => $customerId]);
+
+        return parent::rest_create($data, $filters);
     }
 
     /**

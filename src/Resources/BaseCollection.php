@@ -33,21 +33,28 @@ abstract class BaseCollection extends \ArrayObject
     abstract public function getCollectionResourceName();
 
     /**
-     * Get the first item in the collection.
-     * 
-     * @return mixed
+     * Get the first item in the collection, or null when it is empty.
+     *
+     * @return mixed|null
      */
     public function first() {
-        return $this->offsetGet(0);
+        $items = $this->getArrayCopy();
+
+        return empty($items) ? null : reset($items);
     }
 
     /**
-     * Get the last item in the collection.
-     * 
-     * @return mixed
+     * Get the last item in the collection (of this page), or null when it is empty.
+     *
+     * `count` is the total the API reports, which for a paginated list spans every page,
+     * so the last item is taken from the items themselves.
+     *
+     * @return mixed|null
      */
     public function last() {
-        return $this->offsetGet($this->count - 1);
+        $items = $this->getArrayCopy();
+
+        return empty($items) ? null : end($items);
     }
 
     /**

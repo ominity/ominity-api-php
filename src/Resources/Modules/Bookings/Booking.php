@@ -8,6 +8,9 @@ use Ominity\Api\Resources\Commerce\OrderLine;
 use Ominity\Api\Resources\ResourceFactory;
 use Ominity\Api\Types\Modules\Bookings\BookingStatus;
 
+/**
+ * @property string|null $eventOccurenceId Deprecated since 1.5.0 (misspelt), reads $eventOccurrenceId.
+ */
 class Booking extends BaseResource
 {
     /**
@@ -55,16 +58,17 @@ class Booking extends BaseResource
     /**
      * The ID of the event this booking belongs to.
      *
-     * @var string
+     * @var int
      */
     public $eventId;
 
     /**
-     * The ID of the event occurrence this booking belongs to.
+     * The ID (UUID) of the event occurrence this booking belongs to.
      *
-     * @var string
+     * @var string|null
      */
-    public $eventOccurenceId;
+    public $eventOccurrenceId;
+
 
     /**
      * Status of the booking.
@@ -83,7 +87,8 @@ class Booking extends BaseResource
     /**
      * The custom fields of the booking.
      *
-     * @var \stdClass
+     * @deprecated since 1.5.0, the API no longer returns or accepts custom fields on a booking.
+     * @var \stdClass|null
      */
     public $customFields;
 
@@ -144,7 +149,7 @@ class Booking extends BaseResource
      * @return EventOccurrence
      * @throws \Ominity\Api\Exceptions\ApiException
      */
-    public function eventOccurence()
+    public function eventOccurrence()
     {
         if (isset($this->_embedded, $this->_embedded->event_occurrence)) 
         {
@@ -154,7 +159,57 @@ class Booking extends BaseResource
             );
         }
         
-        return $this->client->modules->bookings->events->occurrences->getForId($this->eventId, $this->eventOccurenceId);
+        return $this->client->modules->bookings->events->occurrences->getForId($this->eventId, $this->getEventOccurrenceId());
+    }
+
+    /**
+     * Get the event occurrence related to this booking.
+     *
+     * @deprecated since 1.5.0, use eventOccurrence().
+     * @return EventOccurrence
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function eventOccurence()
+    {
+        return $this->eventOccurrence();
+    }
+
+    /**
+     * The ID of the event occurrence this booking belongs to.
+     *
+     * @return string|null
+     */
+    public function getEventOccurrenceId()
+    {
+        return $this->eventOccurenceId ?? $this->eventOccurrenceId;
+    }
+
+    /**
+     * `eventOccurenceId` (misspelt) is what this SDK documented before 1.5.0, but the API sends
+     * `eventOccurrenceId`. Reading the old name returns the occurrence id, unless code set it itself.
+     *
+     * @deprecated since 1.5.0, read $eventOccurrenceId.
+     * @param string $name
+     * @return mixed
+     */
+    public function __get($name)
+    {
+        if ($name === 'eventOccurenceId') {
+            return $this->eventOccurrenceId;
+        }
+
+        trigger_error('Undefined property: ' . static::class . '::$' . $name, E_USER_WARNING);
+
+        return null;
+    }
+
+    /**
+     * @param string $name
+     * @return bool
+     */
+    public function __isset($name)
+    {
+        return $name === 'eventOccurenceId' && isset($this->eventOccurrenceId);
     }
 
     /**
@@ -248,20 +303,38 @@ class Booking extends BaseResource
     }
 
     /**
-     * Saves the bookings's updated details.
+     * Move this booking and its participants to another event occurrence.
      *
+     * Needs an admin API key with the `bookings.manage` scope.
+     *
+     * @param string $eventOccurrenceId ID (UUID) of the occurrence to move the booking to.
+     * @param array $options resetParticipants, notify, ignoreCapacity (all bool), see BookingEndpoint::move().
+     * @return Booking
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function move($eventOccurrenceId, array $options = [])
+    {
+        return $this->client->modules->bookings->move($this->id, $eventOccurrenceId, $options);
+    }
+
+    /**
+     * Saves the booking's event occurrence.
+     *
+     * A booking update only moves the booking now, so this moves it to the occurrence set in
+     * `eventOccurrenceId` (or the deprecated `eventOccurenceId`). Changes to the customer, status
+     * or custom fields are not sent: the API no longer accepts them.
+     *
+     * @deprecated since 1.5.0, use move($eventOccurrenceId, $options).
      * @return Booking
      * @throws \Ominity\Api\Exceptions\ApiException
      */
     public function update()
     {
-        $body = [
-            "customerId" => $this->customerId,
-            "eventOccurenceId" => $this->eventOccurenceId,
-            "status" => $this->status,
-            "customFields" => $this->customFields
-        ];
+        @trigger_error(
+            'Booking::update() is deprecated since 1.5.0, use Booking::move() instead.',
+            E_USER_DEPRECATED
+        );
 
-        return $this->client->modules->bookings->update($this->id, $body);
+        return $this->move($this->getEventOccurrenceId());
     }
 }

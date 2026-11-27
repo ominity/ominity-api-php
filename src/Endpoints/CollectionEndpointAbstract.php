@@ -29,9 +29,9 @@ abstract class CollectionEndpointAbstract extends EndpointAbstract
         $result = $this->client->performHttpCall(self::REST_LIST, $apiPath);
 
         /** @var BaseCollection $collection */
-        $collection = $this->getResourceCollectionObject($result->count, $result->_links);
+        $collection = $this->getResourceCollectionObject($result->count ?? 0, $result->_links ?? null);
 
-        foreach ($result->_embedded->{$collection->getCollectionResourceName()} as $dataResult) {
+        foreach ($result->_embedded->{$collection->getCollectionResourceName()} ?? [] as $dataResult) {
             $collection[] = ResourceFactory::createFromApiResult($dataResult, $this->getResourceObject());
         }
 
