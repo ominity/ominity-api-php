@@ -47,6 +47,20 @@ class User extends BaseResource
     public $email;
 
     /**
+     * Phone number of the user in international format (E.164), e.g. "+32470123456".
+     *
+     * @var string|null
+     */
+    public $phone;
+
+    /**
+     * UTC datetime the phone number was verified with a texted code in ISO-8601 format; null while unverified.
+     *
+     * @var string|null
+     */
+    public $phoneVerifiedAt;
+
+    /**
      * Avatar of the user.
      *
      * @var string
@@ -107,12 +121,47 @@ class User extends BaseResource
             "firstName" => $this->firstName,
             "lastName" => $this->lastName,
             "email" => $this->email,
+            "phone" => $this->phone,
             "avatar" => $this->avatar,
         ];
 
         $result = $this->client->users->update($this->id, $body);
 
         return ResourceFactory::createFromApiResult($result, new User($this->client));
+    }
+
+    /**
+     * Whether the user's phone number is verified.
+     *
+     * @return bool
+     */
+    public function isPhoneVerified()
+    {
+        return ! empty($this->phone) && ! empty($this->phoneVerifiedAt);
+    }
+
+    /**
+     * Text a verification code to the user's phone number.
+     *
+     * @param array $data Optional `ipAddress` of the visitor, for rate limiting.
+     * @return \stdClass With `expiresAt`.
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function sendPhoneVerification(array $data = [])
+    {
+        return $this->client->users->phone->sendVerificationFor($this, $data);
+    }
+
+    /**
+     * Confirm the texted code; returns the user with `phoneVerifiedAt` set.
+     *
+     * @param string $code
+     * @return User
+     * @throws \Ominity\Api\Exceptions\ApiException
+     */
+    public function verifyPhone(string $code)
+    {
+        return $this->client->users->phone->verifyFor($this, $code);
     }
 
     /**

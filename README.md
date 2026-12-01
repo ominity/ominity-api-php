@@ -143,6 +143,25 @@ $booking = $ominity->modules->bookings->move($bookingId, $eventOccurrenceId, [
 
 Customers move their own booking through a reschedule request (`modules->bookings->reschedule()`).
 
+### Phone numbers ###
+
+Users have a phone number in international format (E.164) that they verify with a texted code (API 2.0, SDK 1.6.0).
+
+```php
+// Set (or remove with null) the number; a changed number is unverified.
+$user = $ominity->users->update($userId, ['phone' => '+32470123456']);
+
+// Text a 6-digit code (valid 10 minutes). Pass the visitor's IP for rate limiting.
+$ominity->users->phone->sendVerificationForId($userId, ['ipAddress' => $request->ip()]);
+
+// Confirm the code: the returned user has phoneVerifiedAt set.
+$user = $ominity->users->phone->verifyForId($userId, $code);
+$user->isPhoneVerified(); // true
+```
+
+Sending answers 422 when the user has no number, it is already verified, texts can't be sent, or a code was sent too
+recently; a wrong or expired code answers 422 on `code`.
+
 ### Upgrading to 1.5.0 ###
 
 - **Bookings.** `BookingEndpoint::update()` and `Booking::update()` are deprecated: they now call `move()` with the

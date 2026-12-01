@@ -49,6 +49,13 @@ class UserEndpoint extends CollectionEndpointAbstract
     public UserPasswordResetEndpoint $passwordreset;
 
     /**
+     * Verify the user's phone number with a texted code.
+     *
+     * @var UserPhoneEndpoint
+     */
+    public UserPhoneEndpoint $phone;
+
+    /**
      * Generate and validate recovery codes.
      * 
      * @var UserRecoveryCodeEndpoint
@@ -64,6 +71,7 @@ class UserEndpoint extends CollectionEndpointAbstract
         $this->mfa = new UserMfaMethodEndpoint($client);
         $this->oauthaccounts = new UserOauthAccountEndpoint($client);
         $this->passwordreset = new UserPasswordResetEndpoint($client);
+        $this->phone = new UserPhoneEndpoint($client);
         $this->recoverycodes = new UserRecoveryCodeEndpoint($client);
     }
 

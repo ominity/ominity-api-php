@@ -21,7 +21,7 @@ class OminityApiClient
     /**
      * Version of our client.
      */
-    public const CLIENT_VERSION = "1.5.0";
+    public const CLIENT_VERSION = "1.6.0";
 
     /**
      * Endpoint of the remote API.
