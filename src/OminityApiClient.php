@@ -16,12 +16,19 @@ use Ominity\Api\Exceptions\IncompatiblePlatform;
 use Ominity\Api\HttpAdapter\HttpAdapterPicker;
 use Ominity\Api\Idempotency\DefaultIdempotencyKeyGenerator;
 
+/**
+ * The client of the legacy API (`/v1`).
+ *
+ * @deprecated since 2.0.0. Use {@see \Ominity\Api\Channel\ChannelClient} for the Channel API and
+ *             {@see \Ominity\Api\Admin\AdminClient} for the Admin API; see UPGRADE-2.0.md. This client keeps
+ *             working, unchanged, until the legacy API's sunset date.
+ */
 class OminityApiClient
 {
     /**
      * Version of our client.
      */
-    public const CLIENT_VERSION = "1.6.0";
+    public const CLIENT_VERSION = "2.0.0";
 
     /**
      * Endpoint of the remote API.
