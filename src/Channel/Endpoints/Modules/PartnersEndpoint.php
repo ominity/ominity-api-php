@@ -39,7 +39,7 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * The access grants the partner holds on its clients (`access_grants`); `status` filters: requested, active,
+     * The access grants the partner holds on its clients (`accessGrants`); `status` filters: requested, active,
      * expired, ended or declined.
      *
      * @param array<string, mixed> $query
@@ -47,12 +47,12 @@ final class PartnersEndpoint extends Endpoint
      */
     public function partnerAccessGrants(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('partners/customers/%s/partner/access-grants', $customerId), $query, 'access_grants', $options);
+        return $this->getPage($this->path('partners/customers/%s/partner/access-grants', $customerId), $query, 'accessGrants', $options);
     }
 
     /**
-     * Requests access to a client: `client_code` or `client_email`, `name`, `role_ids`, `permissions`,
-     * `duration_days` and `auto_extend`.
+     * Requests access to a client: `clientCode` or `clientEmail`, `name`, `roleIds`, `permissions`,
+     * `durationDays` and `autoExtend`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -71,7 +71,7 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Which of the partner's users work on the grant: `assignments`, each with `role_id` or `user_id` and optional
+     * Which of the partner's users work on the grant: `assignments`, each with `roleId` or `userId` and optional
      * `permissions`.
      *
      * @param array<string, mixed> $data
@@ -93,9 +93,9 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Creates a client account managed by the partner: `name`, `type`, `email`, `phone`, `company_vat`,
-     * `owner_email`, `accept_url` (with `{token}`), `language`, `access_name`, `role_ids`, `permissions`,
-     * `duration_days` and `auto_extend`.
+     * Creates a client account managed by the partner: `name`, `type`, `email`, `phone`, `companyVat`,
+     * `ownerEmail`, `acceptUrl` (with `{token}`), `language`, `accessName`, `roleIds`, `permissions`,
+     * `durationDays` and `autoExtend`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -106,7 +106,7 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Invites the owner of a client account the partner created: `owner_email`, `accept_url` and `language`.
+     * Invites the owner of a client account the partner created: `ownerEmail`, `acceptUrl` and `language`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -117,19 +117,19 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * The access the customer grants partners (`access_grants`); `status` filters as for the partner's list.
+     * The access the customer grants partners (`accessGrants`); `status` filters as for the partner's list.
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function accessGrants(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('partners/customers/%s/access-grants', $customerId), $query, 'access_grants', $options);
+        return $this->getPage($this->path('partners/customers/%s/access-grants', $customerId), $query, 'accessGrants', $options);
     }
 
     /**
-     * Grants a partner access: `partner_code`, `name`, `role_ids`, `permissions`, `duration_days` and
-     * `auto_extend`.
+     * Grants a partner access: `partnerCode`, `name`, `roleIds`, `permissions`, `durationDays` and
+     * `autoExtend`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -196,7 +196,7 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Whether partners may ask for access (`access_requests`: `anyone` or `nobody`).
+     * Whether partners may ask for access (`accessRequests`: `anyone` or `nobody`).
      *
      * @throws ApiException
      */
@@ -211,6 +211,6 @@ final class PartnersEndpoint extends Endpoint
      */
     public function updateAccessRequestPolicy(int|string $customerId, string $accessRequests, ?RequestOptions $options = null): Resource
     {
-        return $this->putResource($this->path('partners/customers/%s/access-request-policy', $customerId), ['access_requests' => $accessRequests], $options);
+        return $this->putResource($this->path('partners/customers/%s/access-request-policy', $customerId), ['accessRequests' => $accessRequests], $options);
     }
 }

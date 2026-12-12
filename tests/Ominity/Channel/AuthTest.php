@@ -166,10 +166,10 @@ final class AuthTest extends TestCase
 
         $this->assertSame('auth/social-providers/google/authorize', $http->lastPath());
         $this->assertSame([
-            'client_id' => 'client-1',
-            'redirect_uri' => 'https://shop.example.test/cb',
-            'code_challenge' => $pkce->challenge,
-            'code_challenge_method' => 'S256',
+            'clientId' => 'client-1',
+            'redirectUri' => 'https://shop.example.test/cb',
+            'codeChallenge' => $pkce->challenge,
+            'codeChallengeMethod' => 'S256',
             'state' => 'st',
         ], $http->lastBody());
         $this->assertSame('https://accounts.example/authorize?x=1', $answer->url);
@@ -192,7 +192,7 @@ final class AuthTest extends TestCase
         yield 'mfa send' => [
             fn (ChannelClient $c) => $c->auth->sendMfaCode('client-1', 'mfa_1', 'sms'),
             'auth/mfa/send',
-            ['client_id' => 'client-1', 'mfa_token' => 'mfa_1', 'method' => 'sms'],
+            ['clientId' => 'client-1', 'mfaToken' => 'mfa_1', 'method' => 'sms'],
         ];
         yield 'sign up' => [
             fn (ChannelClient $c) => $c->auth->signUp(['email' => 'jamie@northwind.example', 'password' => 'correct horse', 'firstName' => 'Jamie']),

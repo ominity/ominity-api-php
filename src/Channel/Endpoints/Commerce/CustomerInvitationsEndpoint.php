@@ -18,14 +18,14 @@ use Ominity\Api\Client\Resource;
 final class CustomerInvitationsEndpoint extends Endpoint
 {
     /**
-     * `customer_user_invitations`, paginated.
+     * `customerUserInvitations`, paginated.
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function list(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/invitations', $customerId), $query, 'customer_user_invitations', $options);
+        return $this->getPage($this->path('commerce/customers/%s/invitations', $customerId), $query, 'customerUserInvitations', $options);
     }
 
     /**

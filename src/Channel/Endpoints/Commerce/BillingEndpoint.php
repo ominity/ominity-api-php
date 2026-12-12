@@ -36,7 +36,7 @@ final class BillingEndpoint extends Endpoint
     }
 
     /**
-     * Asks another customer to pay for this one: `payer_email` (the paying customer's owner) and `mode`
+     * Asks another customer to pay for this one: `payerEmail` (the paying customer's owner) and `mode`
      * (`ordered_by_payer`, the default, or `everything`). Always answers 202 `{status: sent}`, whether or not the
      * address belongs to a customer.
      *
@@ -75,18 +75,18 @@ final class BillingEndpoint extends Endpoint
     }
 
     /**
-     * The customers this one pays for (`billing_links`); `status` filters: invited, active, declined or ended.
+     * The customers this one pays for (`billingLinks`); `status` filters: invited, active, declined or ended.
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function clients(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/billing-clients', $customerId), $query, 'billing_links', $options);
+        return $this->getPage($this->path('commerce/customers/%s/billing-clients', $customerId), $query, 'billingLinks', $options);
     }
 
     /**
-     * Offers to pay for another customer: `customer_code` or `customer_email` (its owner), and `mode`
+     * Offers to pay for another customer: `customerCode` or `customerEmail` (its owner), and `mode`
      * (`ordered_by_payer`, the default, or `everything`). Answers the link, or 202 `{status: sent}` for an address.
      *
      * @param array<string, mixed> $data

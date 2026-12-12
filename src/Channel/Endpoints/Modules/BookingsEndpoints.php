@@ -26,8 +26,8 @@ final class BookingsEndpoints extends Endpoint
     {
         parent::__construct($client);
 
-        $this->events = new ReadEndpoint($client, 'bookings/events', 'bookings_events');
-        $this->locations = new ReadEndpoint($client, 'bookings/locations', 'bookings_locations');
+        $this->events = new ReadEndpoint($client, 'bookings/events', 'bookingsEvents');
+        $this->locations = new ReadEndpoint($client, 'bookings/locations', 'bookingsLocations');
     }
 
     /**
@@ -36,7 +36,7 @@ final class BookingsEndpoints extends Endpoint
      */
     public function occurrences(int|string $eventId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('bookings/events/%s/occurrences', $eventId), $query, 'bookings_event_occurrences', $options);
+        return $this->getPage($this->path('bookings/events/%s/occurrences', $eventId), $query, 'bookingsEventOccurrences', $options);
     }
 
     /**

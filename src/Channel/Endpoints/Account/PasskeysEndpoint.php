@@ -16,13 +16,13 @@ use Ominity\Api\Client\Resource;
 final class PasskeysEndpoint extends Endpoint
 {
     /**
-     * `user_passkeys`, newest first.
+     * `userPasskeys`, newest first.
      *
      * @throws ApiException
      */
     public function list(?RequestOptions $options = null): Page
     {
-        return $this->getPage('account/passkeys', [], 'user_passkeys', $options);
+        return $this->getPage('account/passkeys', [], 'userPasskeys', $options);
     }
 
     /**

@@ -96,7 +96,7 @@ final class CartsEndpoint extends Endpoint
      */
     public function shippingMethods(string $cartId, ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/carts/%s/shipping-methods', $cartId), [], 'shipping_methods', $options);
+        return $this->getPage($this->path('commerce/carts/%s/shipping-methods', $cartId), [], 'shippingMethods', $options);
     }
 
     /**

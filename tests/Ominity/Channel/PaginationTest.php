@@ -99,7 +99,7 @@ final class PaginationTest extends TestCase
 
     public function testAListWithAnotherEmbeddedKeyIsStillRead(): void
     {
-        $http = new MockHttpAdapter(MockHttpAdapter::json(['_embedded' => ['channel_languages' => [['code' => 'nl'], ['code' => 'en']]], 'count' => 2]));
+        $http = new MockHttpAdapter(MockHttpAdapter::json(['_embedded' => ['channelLanguages' => [['code' => 'nl'], ['code' => 'en']]], 'count' => 2]));
         $channel = new ChannelClient('https://shop.example.test', 'pk_a', null, $http);
 
         $languages = $channel->channel->languages();

@@ -131,7 +131,7 @@ final class AccountEndpoint extends Endpoint
     }
 
     /**
-     * The account's sign-ins, newest first (`user_logins`): when, how (`method`), on which channel, roughly where and
+     * The account's sign-ins, newest first (`userLogins`): when, how (`method`), on which channel, roughly where and
      * on what device.
      *
      * @param array<string, mixed> $query
@@ -139,7 +139,7 @@ final class AccountEndpoint extends Endpoint
      */
     public function signIns(array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage('account/sign-ins', $query, 'user_logins', $options);
+        return $this->getPage('account/sign-ins', $query, 'userLogins', $options);
     }
 
     /**

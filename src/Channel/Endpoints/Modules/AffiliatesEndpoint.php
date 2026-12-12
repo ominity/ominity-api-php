@@ -35,7 +35,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function setAffiliate(int|string $customerId, string $affiliateCode, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('affiliates/customers/%s/affiliate', $customerId), ['affiliate_code' => $affiliateCode], $options);
+        return $this->postResource($this->path('affiliates/customers/%s/affiliate', $customerId), ['affiliateCode' => $affiliateCode], $options);
     }
 
     /**
@@ -114,7 +114,7 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * Invites an existing customer to become a client: `client_code` or `client_email` (its owner's address).
+     * Invites an existing customer to become a client: `clientCode` or `clientEmail` (its owner's address).
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -125,8 +125,8 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * Creates a new customer account as a client: `name`, `type`, `email`, `phone`, `company_vat`, `owner_email`,
-     * `accept_url` (with `{token}`) and `language`.
+     * Creates a new customer account as a client: `name`, `type`, `email`, `phone`, `companyVat`, `ownerEmail`,
+     * `acceptUrl` (with `{token}`) and `language`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -137,7 +137,7 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * Invites the owner of a client account the affiliate created: `owner_email`, `accept_url` and `language`.
+     * Invites the owner of a client account the affiliate created: `ownerEmail`, `acceptUrl` and `language`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException

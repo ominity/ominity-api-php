@@ -11,7 +11,7 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * The members of a customer (`commerce/customers/{customer}/users`). `customer_users`, paginated.
+ * The members of a customer (`commerce/customers/{customer}/users`). `customerUsers`, paginated.
  */
 final class CustomerUsersEndpoint extends Endpoint
 {
@@ -21,7 +21,7 @@ final class CustomerUsersEndpoint extends Endpoint
      */
     public function list(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/users', $customerId), $query, 'customer_users', $options);
+        return $this->getPage($this->path('commerce/customers/%s/users', $customerId), $query, 'customerUsers', $options);
     }
 
     /**

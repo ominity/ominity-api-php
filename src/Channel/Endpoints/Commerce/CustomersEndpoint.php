@@ -97,7 +97,8 @@ final class CustomersEndpoint extends Endpoint
     }
 
     /**
-     * Sets settings by key; null resets one: `['documents.delivery_method' => 'peppol']`.
+     * Sets settings by key (camelCase per dotted part, as {@see settings()} lists them); null resets one:
+     * `['documents.deliveryMethod' => 'peppol']`.
      *
      * @param array<string, mixed> $settings
      * @throws ApiException
@@ -108,23 +109,23 @@ final class CustomersEndpoint extends Endpoint
     }
 
     /**
-     * The customer's groups (`customer_groups`).
+     * The customer's groups (`customerGroups`).
      *
      * @throws ApiException
      */
     public function groups(int|string $customerId, ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/groups', $customerId), [], 'customer_groups', $options);
+        return $this->getPage($this->path('commerce/customers/%s/groups', $customerId), [], 'customerGroups', $options);
     }
 
     /**
-     * The roles the channel lets members have (`customer_user_roles`).
+     * The roles the channel lets members have (`customerUserRoles`).
      *
      * @throws ApiException
      */
     public function roles(int|string $customerId, ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/roles', $customerId), [], 'customer_user_roles', $options);
+        return $this->getPage($this->path('commerce/customers/%s/roles', $customerId), [], 'customerUserRoles', $options);
     }
 
     /**

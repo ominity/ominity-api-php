@@ -139,8 +139,8 @@ final class AuthEndpoint extends Endpoint
     public function sendMfaCode(string $clientId, string $mfaToken, string $method, ?RequestOptions $options = null): Resource
     {
         return $this->postResource('auth/mfa/send', [
-            'client_id' => $clientId,
-            'mfa_token' => $mfaToken,
+            'clientId' => $clientId,
+            'mfaToken' => $mfaToken,
             'method' => $method,
         ], $options);
     }
@@ -307,13 +307,13 @@ final class AuthEndpoint extends Endpoint
     }
 
     /**
-     * The channel's social sign-in providers (`social_providers`).
+     * The channel's social sign-in providers (`socialProviders`).
      *
      * @throws ApiException
      */
     public function socialProviders(?RequestOptions $options = null): Page
     {
-        return $this->getPage('auth/social-providers', [], 'social_providers', $options);
+        return $this->getPage('auth/social-providers', [], 'socialProviders', $options);
     }
 
     /**
@@ -336,10 +336,10 @@ final class AuthEndpoint extends Endpoint
         ?RequestOptions $options = null,
     ): Resource {
         return $this->postResource($this->path('auth/social-providers/%s/authorize', $provider), array_filter([
-            'client_id' => $clientId,
-            'redirect_uri' => $redirectUri,
-            'code_challenge' => $codeChallenge instanceof Pkce ? $codeChallenge->challenge : $codeChallenge,
-            'code_challenge_method' => Pkce::METHOD,
+            'clientId' => $clientId,
+            'redirectUri' => $redirectUri,
+            'codeChallenge' => $codeChallenge instanceof Pkce ? $codeChallenge->challenge : $codeChallenge,
+            'codeChallengeMethod' => Pkce::METHOD,
             'state' => $state,
         ], fn (mixed $value): bool => $value !== null) + $data, $options);
     }

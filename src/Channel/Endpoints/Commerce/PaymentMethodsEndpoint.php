@@ -20,7 +20,7 @@ final class PaymentMethodsEndpoint extends Endpoint
      */
     public function list(array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage('commerce/payment-methods', $query, 'payment_methods', $options);
+        return $this->getPage('commerce/payment-methods', $query, 'paymentMethods', $options);
     }
 
     /**

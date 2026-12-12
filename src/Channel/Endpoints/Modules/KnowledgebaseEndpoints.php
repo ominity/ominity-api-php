@@ -28,9 +28,9 @@ final class KnowledgebaseEndpoints extends Endpoint
     {
         parent::__construct($client);
 
-        $this->articles = new ReadEndpoint($client, 'knowledgebase/articles', 'knowledgebase_articles');
-        $this->categories = new ReadEndpoint($client, 'knowledgebase/categories', 'knowledgebase_categories');
-        $this->tags = new ReadEndpoint($client, 'knowledgebase/tags', 'knowledgebase_tags');
+        $this->articles = new ReadEndpoint($client, 'knowledgebase/articles', 'knowledgebaseArticles');
+        $this->categories = new ReadEndpoint($client, 'knowledgebase/categories', 'knowledgebaseCategories');
+        $this->tags = new ReadEndpoint($client, 'knowledgebase/tags', 'knowledgebaseTags');
     }
 
     /**
@@ -46,13 +46,13 @@ final class KnowledgebaseEndpoints extends Endpoint
     }
 
     /**
-     * The passages of readable articles that answer a question best (`knowledgebase_passages`).
+     * The passages of readable articles that answer a question best (`knowledgebasePassages`).
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function passages(string $question, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage('knowledgebase/passages', ['question' => $question] + $query, 'knowledgebase_passages', $options);
+        return $this->getPage('knowledgebase/passages', ['question' => $question] + $query, 'knowledgebasePassages', $options);
     }
 }

@@ -18,13 +18,13 @@ final class MfaEndpoint extends Endpoint
 {
     /**
      * The methods the account has (on, or being set up) and the ones it can add (`isEnabled: false`, no dates):
-     * `user_mfa_methods`.
+     * `userMfaMethods`.
      *
      * @throws ApiException
      */
     public function list(?RequestOptions $options = null): Page
     {
-        return $this->getPage('account/mfa-methods', [], 'user_mfa_methods', $options);
+        return $this->getPage('account/mfa-methods', [], 'userMfaMethods', $options);
     }
 
     /**
@@ -65,13 +65,13 @@ final class MfaEndpoint extends Endpoint
 
     /**
      * The account's recovery codes, masked (the last two characters); used ones have `usedAt`
-     * (`user_recovery_codes`).
+     * (`userRecoveryCodes`).
      *
      * @throws ApiException
      */
     public function recoveryCodes(?RequestOptions $options = null): Page
     {
-        return $this->getPage('account/recovery-codes', [], 'user_recovery_codes', $options);
+        return $this->getPage('account/recovery-codes', [], 'userRecoveryCodes', $options);
     }
 
     /**
@@ -82,7 +82,7 @@ final class MfaEndpoint extends Endpoint
      */
     public function regenerateRecoveryCodes(?RequestOptions $options = null): array
     {
-        $codes = $this->postResource('account/recovery-codes', [], $options)->embedded('user_recovery_codes');
+        $codes = $this->postResource('account/recovery-codes', [], $options)->embedded('userRecoveryCodes');
 
         return is_array($codes) ? $codes : [];
     }

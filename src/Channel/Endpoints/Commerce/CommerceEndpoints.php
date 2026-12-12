@@ -39,7 +39,7 @@ final class CommerceEndpoints
     {
         $this->products = new ProductsEndpoint($client);
         $this->categories = new ReadEndpoint($client, 'commerce/categories', 'categories');
-        $this->productGroups = new ReadEndpoint($client, 'commerce/product-groups', 'product_groups');
+        $this->productGroups = new ReadEndpoint($client, 'commerce/product-groups', 'productGroups');
         $this->reviews = new ReadEndpoint($client, 'commerce/reviews', 'reviews');
         $this->carts = new CartsEndpoint($client);
         $this->paymentMethods = new PaymentMethodsEndpoint($client);

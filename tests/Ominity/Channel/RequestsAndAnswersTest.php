@@ -35,8 +35,8 @@ final class RequestsAndAnswersTest extends TestCase
             ['email' => 'sam@northwind.example', 'roleId' => 2, 'acceptUrl' => 'https://shop.example.test/invitations/{token}', 'language' => 'nl'],
         ];
         yield 'customer settings' => [
-            fn (ChannelClient $x) => $x->commerce->customers->updateSettings(4, ['documents.delivery_method' => 'peppol']),
-            ['settings' => ['documents.delivery_method' => 'peppol']],
+            fn (ChannelClient $x) => $x->commerce->customers->updateSettings(4, ['documents.deliveryMethod' => 'peppol']),
+            ['settings' => ['documents.deliveryMethod' => 'peppol']],
         ];
         yield 'billing client mode' => [fn (ChannelClient $x) => $x->commerce->customers->billing->updateClient(4, 2, 'everything'), ['mode' => 'everything']];
         yield 'order payment' => [
@@ -52,10 +52,14 @@ final class RequestsAndAnswersTest extends TestCase
             fn (ChannelClient $x) => $x->forms->createUpload(3, 'resume', 'resume.pdf', 'application/pdf', 184320),
             ['field' => 'resume', 'filename' => 'resume.pdf', 'mimeType' => 'application/pdf', 'size' => 184320],
         ];
-        yield 'affiliate' => [fn (ChannelClient $x) => $x->affiliates->setAffiliate(4, '7K4-Q9X-PT3'), ['affiliate_code' => '7K4-Q9X-PT3']];
+        yield 'affiliate' => [fn (ChannelClient $x) => $x->affiliates->setAffiliate(4, '7K4-Q9X-PT3'), ['affiliateCode' => '7K4-Q9X-PT3']];
         yield 'affiliate settlement' => [fn (ChannelClient $x) => $x->affiliates->updateSettlement(4, 'credit'), ['method' => 'credit']];
         yield 'affiliate client billing' => [fn (ChannelClient $x) => $x->affiliates->updateClientBilling(4, 6, 'off'), ['billing' => 'off']];
-        yield 'access request policy' => [fn (ChannelClient $x) => $x->partners->updateAccessRequestPolicy(4, 'nobody'), ['access_requests' => 'nobody']];
+        yield 'access request policy' => [fn (ChannelClient $x) => $x->partners->updateAccessRequestPolicy(4, 'nobody'), ['accessRequests' => 'nobody']];
+        yield 'partner assignments' => [
+            fn (ChannelClient $x) => $x->partners->updateAssignments(4, 9, ['assignments' => [['roleId' => 2, 'permissions' => null]]]),
+            ['assignments' => [['roleId' => 2, 'permissions' => null]]],
+        ];
     }
 
     /**
@@ -77,19 +81,24 @@ final class RequestsAndAnswersTest extends TestCase
     public static function lists(): iterable
     {
         yield 'offers' => [fn (ChannelClient $x) => $x->commerce->products->offers(12), 'offers'];
-        yield 'payment methods' => [fn (ChannelClient $x) => $x->commerce->paymentMethods->list(), 'payment_methods'];
-        yield 'passkeys' => [fn (ChannelClient $x) => $x->account->passkeys->list(), 'user_passkeys'];
-        yield 'mfa methods' => [fn (ChannelClient $x) => $x->account->mfa->list(), 'user_mfa_methods'];
-        yield 'recovery codes' => [fn (ChannelClient $x) => $x->account->mfa->recoveryCodes(), 'user_recovery_codes'];
-        yield 'sign-ins' => [fn (ChannelClient $x) => $x->account->signIns(), 'user_logins'];
-        yield 'groups' => [fn (ChannelClient $x) => $x->commerce->customers->groups(4), 'customer_groups'];
-        yield 'roles' => [fn (ChannelClient $x) => $x->commerce->customers->roles(4), 'customer_user_roles'];
-        yield 'members' => [fn (ChannelClient $x) => $x->commerce->customers->users->list(4), 'customer_users'];
-        yield 'invitations' => [fn (ChannelClient $x) => $x->commerce->customers->invitations->list(4), 'customer_user_invitations'];
-        yield 'billing clients' => [fn (ChannelClient $x) => $x->commerce->customers->billing->clients(4), 'billing_links'];
-        yield 'passages' => [fn (ChannelClient $x) => $x->knowledgebase->passages('returns'), 'knowledgebase_passages'];
+        yield 'payment methods' => [fn (ChannelClient $x) => $x->commerce->paymentMethods->list(), 'paymentMethods'];
+        yield 'passkeys' => [fn (ChannelClient $x) => $x->account->passkeys->list(), 'userPasskeys'];
+        yield 'mfa methods' => [fn (ChannelClient $x) => $x->account->mfa->list(), 'userMfaMethods'];
+        yield 'recovery codes' => [fn (ChannelClient $x) => $x->account->mfa->recoveryCodes(), 'userRecoveryCodes'];
+        yield 'sign-ins' => [fn (ChannelClient $x) => $x->account->signIns(), 'userLogins'];
+        yield 'groups' => [fn (ChannelClient $x) => $x->commerce->customers->groups(4), 'customerGroups'];
+        yield 'roles' => [fn (ChannelClient $x) => $x->commerce->customers->roles(4), 'customerUserRoles'];
+        yield 'members' => [fn (ChannelClient $x) => $x->commerce->customers->users->list(4), 'customerUsers'];
+        yield 'invitations' => [fn (ChannelClient $x) => $x->commerce->customers->invitations->list(4), 'customerUserInvitations'];
+        yield 'billing clients' => [fn (ChannelClient $x) => $x->commerce->customers->billing->clients(4), 'billingLinks'];
+        yield 'passages' => [fn (ChannelClient $x) => $x->knowledgebase->passages('returns'), 'knowledgebasePassages'];
         yield 'affiliate clients' => [fn (ChannelClient $x) => $x->affiliates->clients(4), 'relationships'];
-        yield 'access grants' => [fn (ChannelClient $x) => $x->partners->accessGrants(4), 'access_grants'];
+        yield 'access grants' => [fn (ChannelClient $x) => $x->partners->accessGrants(4), 'accessGrants'];
+        yield 'social providers' => [fn (ChannelClient $x) => $x->auth->socialProviders(), 'socialProviders'];
+        yield 'shipping methods' => [fn (ChannelClient $x) => $x->commerce->carts->shippingMethods('c-1'), 'shippingMethods'];
+        yield 'product groups' => [fn (ChannelClient $x) => $x->commerce->productGroups->list(), 'productGroups'];
+        yield 'blog posts' => [fn (ChannelClient $x) => $x->blog->posts->list(), 'blogPosts'];
+        yield 'bookings occurrences' => [fn (ChannelClient $x) => $x->bookings->occurrences(5), 'bookingsEventOccurrences'];
     }
 
     #[DataProvider('lists')]
@@ -122,7 +131,7 @@ final class RequestsAndAnswersTest extends TestCase
     public function testNewRecoveryCodesAreListed(): void
     {
         $http = new MockHttpAdapter(MockHttpAdapter::json([
-            '_embedded' => ['user_recovery_codes' => [['code' => 'ab12-cd34'], ['code' => 'ef56-gh78']]],
+            '_embedded' => ['userRecoveryCodes' => [['code' => 'ab12-cd34'], ['code' => 'ef56-gh78']]],
             'count' => 2,
         ], 201));
 

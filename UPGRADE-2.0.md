@@ -146,8 +146,10 @@ Written down because they were made without a separate review:
 10. **Typed arguments where a route takes a few fixed fields** (`sendMfaCode($clientId, $mfaToken, $method)`,
     `confirmPasswordReset($token, $password, $uid)`, `invitations->create($customerId, $email, $roleId, $acceptUrl)`,
     `forms->createUpload(…)`, `forms->submit($formId, $answers, $recaptchaToken)`, …); arrays where a route takes
-    many optional fields (`signUp()`, `account->update()`, `carts->update()`). Field names follow the API, which uses
-    snake_case for the Billing, Affiliates and Partners bodies and camelCase elsewhere.
+    many optional fields (`signUp()`, `account->update()`, `carts->update()`). Field names follow the API: camelCase
+    in every body and answer (`partnerCode`, `_embedded.customerUsers`, setting keys such as
+    `documents.deliveryMethod`), except `POST auth/token` and the hosted sign-in page's query, which keep OAuth 2's
+    snake_case names.
 11. **The hosted sign-in page takes the channel's numeric id** (`$channel->channel->get()->id`), as the page's route
     does; `authorizationUrl()` refuses anything else.
 12. **Tracking events get the current time as `timestamp`** when it is left out; the API requires one.

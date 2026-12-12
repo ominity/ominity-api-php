@@ -20,8 +20,8 @@ final class BlogEndpoints
 
     public function __construct(BaseClient $client)
     {
-        $this->posts = new ReadEndpoint($client, 'blog/posts', 'blog_posts');
-        $this->categories = new ReadEndpoint($client, 'blog/categories', 'blog_categories');
-        $this->tags = new ReadEndpoint($client, 'blog/tags', 'blog_tags');
+        $this->posts = new ReadEndpoint($client, 'blog/posts', 'blogPosts');
+        $this->categories = new ReadEndpoint($client, 'blog/categories', 'blogCategories');
+        $this->tags = new ReadEndpoint($client, 'blog/tags', 'blogTags');
     }
 }
