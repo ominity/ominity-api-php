@@ -34,8 +34,8 @@ $channel = new ChannelClient('https://shop.example.test', 'pk_…');
 $page = $channel->commerce->products->list(['limit' => 12, 'include' => ['offers']]);
 
 foreach ($page as $product) {
-    echo $product->id(), ' ', $product->name, PHP_EOL;
-    $offers = $product->embedded('offers'); // a list of Resource
+    echo $product->id(), ' ', $product->title, PHP_EOL;
+    $offers = $product->get('offers', []); // with include=offers: the product's offers, a field (not _embedded)
 }
 ```
 
