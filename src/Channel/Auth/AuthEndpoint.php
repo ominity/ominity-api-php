@@ -11,12 +11,9 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * Signing in on the Channel API (`auth/…`), for a storefront client of the key's channel.
- *
- * Built today: email codes, passkeys, `email_code` / `passkey` / `refresh_token` grants and sign-out. The other
- * methods follow the route contract of channel-api-clients.md §10.1–§10.2 (password, MFA, authorization code with
- * PKCE, sign-up, email verification, password reset, social providers, invitations), which the platform is building
- * now; until an installation has them they answer 404 or `unsupported_grant_type`.
+ * Signing in on the Channel API (`auth/…`), for a storefront client of the key's channel (Settings → OAuth2
+ * credentials): email codes, passkeys, passwords with a second step for accounts with MFA, the hosted sign-in page and
+ * social providers (authorization code with PKCE), sign-up, email verification, password reset and invitations.
  *
  * Token methods return {@see Tokens}; they do not change the client. Send the access token yourself:
  * `$channel->setAccessToken($tokens->accessToken)`.
@@ -113,8 +110,10 @@ final class AuthEndpoint extends Endpoint
     }
 
     /**
-     * Signs in with a password (`grant_type=password`), for storefront clients of the key's channel. An account with
-     * MFA answers {@see MfaRequiredException}. Route contract §10.1.
+     * Signs in with a password (`grant_type=password`, the address as `username`), when the channel signs in with
+     * passwords (`unsupported_grant_type` otherwise). An account with MFA answers {@see MfaRequiredException}; an
+     * account that has not confirmed its address yet `400` with `errorCode` `email_not_verified`; repeated wrong
+     * passwords `429` with `Retry-After`.
      *
      * @param array<string, mixed> $parameters
      * @throws MfaRequiredException
@@ -126,24 +125,30 @@ final class AuthEndpoint extends Endpoint
             'grant_type' => 'password',
             'client_id' => $clientId,
             'username' => $email,
-            'email' => $email,
             'password' => $password,
         ] + $parameters);
     }
 
     /**
-     * Sends the MFA code of a password sign-in by `sms` or `email`. Route contract §10.1.
+     * Sends the code of the account's `email` or `sms` method for the second step of a password sign-in. Answers 202
+     * without a body. At most 5 codes per account in 15 minutes.
      *
+     * @param string $clientId The storefront client the sign-in started with.
      * @throws ApiException
      */
-    public function sendMfaCode(string $mfaToken, string $method, ?RequestOptions $options = null): Resource
+    public function sendMfaCode(string $clientId, string $mfaToken, string $method, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource('auth/mfa/send', ['mfa_token' => $mfaToken, 'method' => $method], $options);
+        return $this->postResource('auth/mfa/send', [
+            'client_id' => $clientId,
+            'mfa_token' => $mfaToken,
+            'method' => $method,
+        ], $options);
     }
 
     /**
-     * Finishes a password sign-in with a code of an MFA method or a recovery code (`grant_type=mfa`).
-     * Route contract §10.1.
+     * Finishes a password sign-in (`grant_type=mfa`) with a code of one of the account's methods
+     * ({@see MfaRequiredException::methodNames()}: `authenticator`, `email`, `sms`) or, with `recovery_code`, a
+     * recovery code. An `mfa_token` lasts 10 minutes and takes 5 wrong codes.
      *
      * @param array<string, mixed> $parameters
      * @throws ApiException
@@ -161,7 +166,7 @@ final class AuthEndpoint extends Endpoint
 
     /**
      * Exchanges the code of the hosted sign-in page or a social provider for tokens
-     * (`grant_type=authorization_code` with PKCE). Route contract §10.1–§10.2.
+     * (`grant_type=authorization_code` with PKCE).
      *
      * @param array<string, mixed> $parameters
      * @throws ApiException
@@ -179,16 +184,17 @@ final class AuthEndpoint extends Endpoint
 
     /**
      * The URL of the channel's hosted sign-in page (`/sign-in/{channel}/authorize`, on the installation, not under
-     * the API prefix). Send the user there; they come back on `$redirectUri` with `code` and `state`.
-     * Route contract §10.2.
+     * the API prefix). Send the user there; they come back on `$redirectUri` with `code` and `state` (or `error`), and
+     * the code goes to {@see exchangeAuthorizationCode()}. `$redirectUri` must be one of the storefront client's
+     * redirect URIs.
      *
-     * @param string $channel The channel as the hosted page knows it (its id or handle).
+     * @param int|string $channelId The channel's numeric id: `$channel->channel->get()->id`.
      * @param Pkce|string $codeChallenge A {@see Pkce} pair or its S256 challenge.
      * @param string|list<string>|null $scope
      * @param array<string, string> $parameters Extra query parameters, e.g. `prompt` or `login_hint`.
      */
     public function authorizationUrl(
-        string $channel,
+        int|string $channelId,
         string $clientId,
         string $redirectUri,
         Pkce|string $codeChallenge,
@@ -196,6 +202,10 @@ final class AuthEndpoint extends Endpoint
         string|array|null $scope = null,
         array $parameters = [],
     ): string {
+        if (! preg_match('/^[1-9][0-9]*$/', (string) $channelId)) {
+            throw new \InvalidArgumentException('The hosted sign-in page takes the channel\'s numeric id.');
+        }
+
         $query = array_filter([
             'response_type' => 'code',
             'client_id' => $clientId,
@@ -206,12 +216,12 @@ final class AuthEndpoint extends Endpoint
             'scope' => is_array($scope) ? implode(' ', $scope) : $scope,
         ], fn (mixed $value): bool => $value !== null && $value !== '') + $parameters;
 
-        return $this->client->baseUrl() . '/' . $this->path('sign-in/%s/authorize', $channel)
+        return $this->client->baseUrl() . '/' . $this->path('sign-in/%s/authorize', $channelId)
             . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
     }
 
     /**
-     * Revokes the access token of this client and its refresh token.
+     * Revokes the access token of this client and its refresh token (204).
      *
      * @throws ApiException
      */
@@ -221,8 +231,14 @@ final class AuthEndpoint extends Endpoint
     }
 
     /**
-     * Creates a user: `email`, `password` (optional when the channel signs in without passwords), `name`,
-     * `language`, `phone` (E.164), marketing consent. Route contract §10.1.
+     * Creates an account: `email`, `password` (required when the channel signs in with passwords, ignored otherwise),
+     * `firstName`, `lastName`, `language`, `phone` (international format), `marketingTopics`, `consentText` and
+     * `redirectUrl` (the link in the code email, on one of the channel's domains).
+     *
+     * Always answers 202 with `emailVerification` (true or false), also for an address that already has an account,
+     * and never signs in. With `emailVerification` the address gets a code: {@see exchangeEmailCode()} confirms it and
+     * signs in, {@see confirmEmailVerification()} only confirms it. A channel that takes no new accounts answers 403
+     * (`sign_up.disabled`).
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -233,50 +249,65 @@ final class AuthEndpoint extends Endpoint
     }
 
     /**
-     * Sends the email verification again. Route contract §10.1.
+     * Emails the verification code of an account that signed up and has not confirmed its address yet. Always
+     * answers 202 without a body.
      *
-     * @param array<string, mixed> $data E.g. `redirectUrl`.
+     * @param string|null $redirectUrl Where the link in the email leads; on one of the channel's domains.
      * @throws ApiException
      */
-    public function resendEmailVerification(string $email, array $data = [], ?RequestOptions $options = null): Resource
+    public function resendEmailVerification(string $email, ?string $redirectUrl = null, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource('auth/email-verification', ['email' => $email] + $data, $options);
+        return $this->postResource('auth/email-verification', array_filter([
+            'email' => $email,
+            'redirectUrl' => $redirectUrl,
+        ], fn (mixed $value): bool => $value !== null), $options);
     }
 
     /**
-     * Confirms an email address with the token from the email. Route contract §10.1.
+     * Confirms an address with the code from the email (204); a wrong code answers 422
+     * (`email_verification.invalid_code`). {@see exchangeEmailCode()} confirms it and signs in at once.
      *
      * @throws ApiException
      */
-    public function confirmEmailVerification(string $token, ?RequestOptions $options = null): Resource
+    public function confirmEmailVerification(string $email, string $code, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource('auth/email-verification/confirm', ['token' => $token], $options);
+        return $this->postResource('auth/email-verification/confirm', ['email' => $email, 'code' => $code], $options);
     }
 
     /**
-     * Emails a password reset link on one of the channel's domains. Route contract §10.1.
+     * Emails a password reset link when the channel signs in with passwords (403 `password.unavailable` otherwise).
+     * The link is `$redirectUrl` (one of the channel's domains) with `token` and `uid` added: pass both to
+     * {@see confirmPasswordReset()}. Always answers 202 without a body.
      *
-     * @param array<string, mixed> $data E.g. `redirectUrl`.
      * @throws ApiException
      */
-    public function requestPasswordReset(string $email, array $data = [], ?RequestOptions $options = null): Resource
+    public function requestPasswordReset(string $email, string $redirectUrl, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource('auth/password-reset', ['email' => $email] + $data, $options);
+        return $this->postResource('auth/password-reset', ['email' => $email, 'redirectUrl' => $redirectUrl], $options);
     }
 
     /**
-     * Sets a new password with the token from the reset email. Route contract §10.1.
+     * Sets a new password with the reset link's `token` and `uid` (or the address as `$email`) and answers 204. Signs
+     * the account out everywhere and confirms its address.
      *
-     * @param array<string, mixed> $data E.g. `email`.
      * @throws ApiException
      */
-    public function confirmPasswordReset(string $token, string $password, array $data = [], ?RequestOptions $options = null): Resource
+    public function confirmPasswordReset(string $token, string $password, ?string $uid = null, ?string $email = null, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource('auth/password-reset/confirm', ['token' => $token, 'password' => $password] + $data, $options);
+        if (($uid === null || $uid === '') && ($email === null || $email === '')) {
+            throw new \InvalidArgumentException('Send the reset link\'s uid or the email address with the token.');
+        }
+
+        return $this->postResource('auth/password-reset/confirm', array_filter([
+            'token' => $token,
+            'uid' => $uid,
+            'email' => $email,
+            'password' => $password,
+        ], fn (mixed $value): bool => $value !== null && $value !== ''), $options);
     }
 
     /**
-     * The channel's enabled social providers (id, name, icon). Route contract §10.1.
+     * The channel's social sign-in providers (`social_providers`).
      *
      * @throws ApiException
      */
@@ -286,15 +317,18 @@ final class AuthEndpoint extends Endpoint
     }
 
     /**
-     * The URL of a social provider's sign-in. The provider returns to Ominity, which redirects to `$redirectUri`
-     * (an allowed redirect URI of the storefront client) with an authorization code for
-     * {@see exchangeAuthorizationCode()}. Route contract §10.1.
+     * Starts a social sign-in: answers `url`, the provider's page to send the visitor to. The provider returns to
+     * Ominity, which redirects to `$redirectUri` (one of the storefront client's redirect URIs, exact match) with
+     * `code` and `state` (or `error`: `access_denied`, `account_exists`, `sign_up_disabled`); exchange the code with
+     * {@see exchangeAuthorizationCode()}.
      *
-     * @param array<string, mixed> $data
+     * @param string $provider The provider's key from {@see socialProviders()}, e.g. `google`.
+     * @param array<string, mixed> $data Extra fields, e.g. `scope`.
      * @throws ApiException
      */
     public function authorizeSocialProvider(
         string $provider,
+        string $clientId,
         string $redirectUri,
         Pkce|string $codeChallenge,
         ?string $state = null,
@@ -302,6 +336,7 @@ final class AuthEndpoint extends Endpoint
         ?RequestOptions $options = null,
     ): Resource {
         return $this->postResource($this->path('auth/social-providers/%s/authorize', $provider), array_filter([
+            'client_id' => $clientId,
             'redirect_uri' => $redirectUri,
             'code_challenge' => $codeChallenge instanceof Pkce ? $codeChallenge->challenge : $codeChallenge,
             'code_challenge_method' => Pkce::METHOD,
@@ -310,8 +345,9 @@ final class AuthEndpoint extends Endpoint
     }
 
     /**
-     * What a customer invitation is for (customer name, inviter, role). Accept it signed in with
-     * `$channel->account->acceptInvitation($token)`. Route contract §10.1.
+     * What a customer invitation of this channel is for: `status` (pending, accepted, revoked, expired), `expiresAt`,
+     * `makesOwner` and `_embedded` `customer`, `invitedBy` and `role`. Accept it signed in with
+     * `$channel->account->acceptInvitation($token)`.
      *
      * @throws ApiException
      */

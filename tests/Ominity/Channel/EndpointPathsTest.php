@@ -38,12 +38,12 @@ final class EndpointPathsTest extends TestCase
         yield 'email code' => [fn (ChannelClient $x) => $x->auth->sendEmailCode('a@b.example'), 'POST', 'auth/email-codes'];
         yield 'passkey challenge' => [fn (ChannelClient $x) => $x->auth->passkeyChallenge('https://shop.example.test'), 'POST', 'auth/passkeys/challenge'];
         yield 'sign out' => [fn (ChannelClient $x) => $x->auth->signOut(), 'POST', 'auth/sign-out'];
-        yield 'mfa send' => [fn (ChannelClient $x) => $x->auth->sendMfaCode('mfa', 'sms'), 'POST', 'auth/mfa/send'];
+        yield 'mfa send' => [fn (ChannelClient $x) => $x->auth->sendMfaCode('c', 'mfa', 'sms'), 'POST', 'auth/mfa/send'];
         yield 'sign up' => [fn (ChannelClient $x) => $x->auth->signUp(['email' => 'a@b.example']), 'POST', 'auth/sign-up'];
         yield 'email verification' => [fn (ChannelClient $x) => $x->auth->resendEmailVerification('a@b.example'), 'POST', 'auth/email-verification'];
-        yield 'email verification confirm' => [fn (ChannelClient $x) => $x->auth->confirmEmailVerification('t'), 'POST', 'auth/email-verification/confirm'];
-        yield 'password reset' => [fn (ChannelClient $x) => $x->auth->requestPasswordReset('a@b.example'), 'POST', 'auth/password-reset'];
-        yield 'password reset confirm' => [fn (ChannelClient $x) => $x->auth->confirmPasswordReset('t', 'new'), 'POST', 'auth/password-reset/confirm'];
+        yield 'email verification confirm' => [fn (ChannelClient $x) => $x->auth->confirmEmailVerification('a@b.example', '482913'), 'POST', 'auth/email-verification/confirm'];
+        yield 'password reset' => [fn (ChannelClient $x) => $x->auth->requestPasswordReset('a@b.example', 'https://shop.example.test/reset'), 'POST', 'auth/password-reset'];
+        yield 'password reset confirm' => [fn (ChannelClient $x) => $x->auth->confirmPasswordReset('t', 'new', 'uid'), 'POST', 'auth/password-reset/confirm'];
         yield 'social providers' => [fn (ChannelClient $x) => $x->auth->socialProviders(), 'GET', 'auth/social-providers'];
         yield 'invitation' => [fn (ChannelClient $x) => $x->auth->invitation('inv_1'), 'GET', 'auth/invitations/inv_1'];
 

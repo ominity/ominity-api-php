@@ -7,15 +7,17 @@ namespace Ominity\Api\Channel\Auth;
 use Ominity\Api\Client\ApiException;
 
 /**
- * A password sign-in of an account with MFA: `401 mfa_required` with an `mfa_token` and the account's methods.
+ * A password sign-in of an account with MFA: `401` with `error: mfa_required`, an `mfa_token` (10 minutes) and the
+ * account's `mfa_methods`, each `{method, hint}` (`authenticator`, `email`, `sms`, `recovery_code`; the hint is e.g.
+ * `•••• 56` for sms).
  *
- * Send a code with {@see AuthEndpoint::sendMfaCode()} (sms, email) when the method needs one, then finish with
- * {@see AuthEndpoint::exchangeMfaCode()}. Route contract §10.1 of channel-api-clients.md.
+ * Send a code with {@see AuthEndpoint::sendMfaCode()} for `email` and `sms`, then finish with
+ * {@see AuthEndpoint::exchangeMfaCode()}.
  */
 final class MfaRequiredException extends ApiException
 {
     /**
-     * @param list<mixed> $methods The account's MFA methods as the API lists them (names or objects).
+     * @param list<array{method: string, hint: string|null}> $methods The account's methods, as `mfa_methods` lists them.
      */
     public function __construct(
         ApiException $error,
@@ -47,55 +49,36 @@ final class MfaRequiredException extends ApiException
     public static function fromApiException(ApiException $error): self
     {
         $data = $error->response->data ?? [];
-        $sources = [$data, is_array($data['errors'] ?? null) ? $data['errors'] : []];
-        $token = null;
+        $token = $data['mfa_token'] ?? null;
         $methods = [];
 
-        foreach ($sources as $source) {
-            $token ??= self::firstString($source, ['mfa_token', 'mfaToken']);
-
-            foreach (['methods', 'mfa_methods', 'mfaMethods'] as $key) {
-                if ($methods === [] && isset($source[$key]) && is_array($source[$key])) {
-                    $methods = array_values($source[$key]);
-                }
+        foreach (is_array($data['mfa_methods'] ?? null) ? $data['mfa_methods'] : [] as $method) {
+            if (is_array($method) && isset($method['method']) && is_string($method['method'])) {
+                $methods[] = ['method' => $method['method'], 'hint' => isset($method['hint']) && is_string($method['hint']) ? $method['hint'] : null];
             }
         }
 
-        return new self($error, $token, $methods);
+        return new self($error, is_string($token) && $token !== '' ? $token : null, $methods);
     }
 
     /**
-     * The method names, e.g. `['totp', 'sms']`.
+     * The method names, e.g. `['authenticator', 'sms', 'recovery_code']`.
      *
      * @return list<string>
      */
     public function methodNames(): array
     {
-        $names = [];
-
-        foreach ($this->methods as $method) {
-            if (is_string($method)) {
-                $names[] = $method;
-            } elseif (is_array($method)) {
-                $name = $method['method'] ?? $method['type'] ?? $method['name'] ?? $method['id'] ?? null;
-                if (is_string($name)) {
-                    $names[] = $name;
-                }
-            }
-        }
-
-        return $names;
+        return array_column($this->methods, 'method');
     }
 
     /**
-     * @param array<mixed> $source
-     * @param list<string> $keys
+     * The hint of a method (`•••• 56` for sms), or null.
      */
-    private static function firstString(array $source, array $keys): ?string
+    public function hint(string $method): ?string
     {
-        foreach ($keys as $key) {
-            if (isset($source[$key]) && is_string($source[$key]) && $source[$key] !== '') {
-                return $source[$key];
+        foreach ($this->methods as $candidate) {
+            if ($candidate['method'] === $method) {
+                return $candidate['hint'];
             }
         }
 

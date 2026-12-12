@@ -57,10 +57,10 @@ final class AuthTest extends TestCase
         $channel = new ChannelClient('https://shop.example.test/', 'pk_a', null, new MockHttpAdapter());
         $pkce = Pkce::fromVerifier('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk');
 
-        $url = $channel->auth->authorizationUrl('main shop', 'client-1', 'https://shop.example.test/callback', $pkce, 'xyz', ['openid', 'profile'], ['login_hint' => 'jamie@northwind.example']);
+        $url = $channel->auth->authorizationUrl(7, 'client-1', 'https://shop.example.test/callback', $pkce, 'xyz', ['openid', 'profile'], ['login_hint' => 'jamie@northwind.example']);
 
         $this->assertSame(
-            'https://shop.example.test/sign-in/main%20shop/authorize?response_type=code&client_id=client-1'
+            'https://shop.example.test/sign-in/7/authorize?response_type=code&client_id=client-1'
             . '&redirect_uri=https%3A%2F%2Fshop.example.test%2Fcallback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
             . '&code_challenge_method=S256&state=xyz&scope=openid%20profile&login_hint=jamie%40northwind.example',
             $url,
@@ -104,11 +104,11 @@ final class AuthTest extends TestCase
         ];
         yield 'password' => [
             fn (ChannelClient $c) => $c->auth->signInWithPassword('c', 'jamie@northwind.example', 'pw'),
-            ['grant_type' => 'password', 'client_id' => 'c', 'username' => 'jamie@northwind.example', 'email' => 'jamie@northwind.example', 'password' => 'pw'],
+            ['grant_type' => 'password', 'client_id' => 'c', 'username' => 'jamie@northwind.example', 'password' => 'pw'],
         ];
         yield 'mfa' => [
-            fn (ChannelClient $c) => $c->auth->exchangeMfaCode('c', 'mfa_1', 'totp', '123456'),
-            ['grant_type' => 'mfa', 'client_id' => 'c', 'mfa_token' => 'mfa_1', 'method' => 'totp', 'code' => '123456'],
+            fn (ChannelClient $c) => $c->auth->exchangeMfaCode('c', 'mfa_1', 'authenticator', '123456'),
+            ['grant_type' => 'mfa', 'client_id' => 'c', 'mfa_token' => 'mfa_1', 'method' => 'authenticator', 'code' => '123456'],
         ];
         yield 'authorization_code' => [
             fn (ChannelClient $c) => $c->auth->exchangeAuthorizationCode('c', 'code-1', 'https://shop.example.test/cb', 'verifier'),
@@ -162,15 +162,103 @@ final class AuthTest extends TestCase
         $channel = new ChannelClient('https://shop.example.test', 'pk_a', null, $http);
         $pkce = Pkce::create();
 
-        $answer = $channel->auth->authorizeSocialProvider('google', 'https://shop.example.test/cb', $pkce, 'st');
+        $answer = $channel->auth->authorizeSocialProvider('google', 'client-1', 'https://shop.example.test/cb', $pkce, 'st');
 
         $this->assertSame('auth/social-providers/google/authorize', $http->lastPath());
         $this->assertSame([
+            'client_id' => 'client-1',
             'redirect_uri' => 'https://shop.example.test/cb',
             'code_challenge' => $pkce->challenge,
             'code_challenge_method' => 'S256',
             'state' => 'st',
         ], $http->lastBody());
         $this->assertSame('https://accounts.example/authorize?x=1', $answer->url);
+    }
+
+    public function testTheHostedSignInPageTakesTheNumericChannelId(): void
+    {
+        $channel = new ChannelClient('https://shop.example.test', 'pk_a', null, new MockHttpAdapter());
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $channel->auth->authorizationUrl('main-shop', 'client-1', 'https://shop.example.test/callback', Pkce::create());
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(ChannelClient): mixed, string, array<string, mixed>}>
+     */
+    public static function bodies(): iterable
+    {
+        yield 'mfa send' => [
+            fn (ChannelClient $c) => $c->auth->sendMfaCode('client-1', 'mfa_1', 'sms'),
+            'auth/mfa/send',
+            ['client_id' => 'client-1', 'mfa_token' => 'mfa_1', 'method' => 'sms'],
+        ];
+        yield 'sign up' => [
+            fn (ChannelClient $c) => $c->auth->signUp(['email' => 'jamie@northwind.example', 'password' => 'correct horse', 'firstName' => 'Jamie']),
+            'auth/sign-up',
+            ['email' => 'jamie@northwind.example', 'password' => 'correct horse', 'firstName' => 'Jamie'],
+        ];
+        yield 'resend verification' => [
+            fn (ChannelClient $c) => $c->auth->resendEmailVerification('jamie@northwind.example', 'https://shop.example.test/verify'),
+            'auth/email-verification',
+            ['email' => 'jamie@northwind.example', 'redirectUrl' => 'https://shop.example.test/verify'],
+        ];
+        yield 'confirm verification' => [
+            fn (ChannelClient $c) => $c->auth->confirmEmailVerification('jamie@northwind.example', '482913'),
+            'auth/email-verification/confirm',
+            ['email' => 'jamie@northwind.example', 'code' => '482913'],
+        ];
+        yield 'password reset' => [
+            fn (ChannelClient $c) => $c->auth->requestPasswordReset('jamie@northwind.example', 'https://shop.example.test/reset'),
+            'auth/password-reset',
+            ['email' => 'jamie@northwind.example', 'redirectUrl' => 'https://shop.example.test/reset'],
+        ];
+        yield 'password reset confirm with uid' => [
+            fn (ChannelClient $c) => $c->auth->confirmPasswordReset('tok', 'another horse', '4Lq8zP3xT'),
+            'auth/password-reset/confirm',
+            ['token' => 'tok', 'uid' => '4Lq8zP3xT', 'password' => 'another horse'],
+        ];
+        yield 'password reset confirm with email' => [
+            fn (ChannelClient $c) => $c->auth->confirmPasswordReset('tok', 'another horse', email: 'jamie@northwind.example'),
+            'auth/password-reset/confirm',
+            ['token' => 'tok', 'email' => 'jamie@northwind.example', 'password' => 'another horse'],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('bodies')]
+    public function testBodies(\Closure $call, string $path, array $body): void
+    {
+        $http = new MockHttpAdapter(new \Ominity\Api\HttpAdapter\HttpResponse(202, [], ''));
+        $channel = new ChannelClient('https://shop.example.test', 'pk_a', null, $http);
+
+        $call($channel);
+
+        $this->assertSame('POST', $http->last()['method']);
+        $this->assertSame($path, $http->lastPath());
+        $this->assertSame($body, $http->lastBody());
+    }
+
+    public function testAPasswordResetNeedsTheUidOrTheAddress(): void
+    {
+        $channel = new ChannelClient('https://shop.example.test', 'pk_a', null, new MockHttpAdapter());
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $channel->auth->confirmPasswordReset('tok', 'another horse');
+    }
+
+    public function testSignUpAnswersWhetherTheAddressNeedsVerification(): void
+    {
+        $http = new MockHttpAdapter(MockHttpAdapter::json(['emailVerification' => true], 202, [], 'application/json'));
+        $channel = new ChannelClient('https://shop.example.test', 'pk_a', null, $http);
+
+        $answer = $channel->auth->signUp(['email' => 'jamie@northwind.example']);
+
+        $this->assertTrue($answer->emailVerification);
+        $this->assertSame(202, $answer->meta()?->status);
     }
 }

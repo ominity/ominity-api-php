@@ -98,8 +98,15 @@ final class ErrorsTest extends TestCase
 
     public function testMfaRequiredCarriesTheMfaTokenAndMethods(): void
     {
+        // The answer of POST auth/token (grant_type=password) for an account with MFA.
         $http = new MockHttpAdapter(MockHttpAdapter::json(
-            ['error' => 'mfa_required', 'error_description' => 'A second factor is required.', 'mfa_token' => 'mfa_abc', 'methods' => [['method' => 'totp'], ['method' => 'sms']]],
+            [
+                'error' => 'mfa_required',
+                'error_description' => 'Enter a code from one of your two-factor methods.',
+                'message' => 'Enter a code from one of your two-factor methods.',
+                'mfa_token' => 'mfa_abc',
+                'mfa_methods' => [['method' => 'authenticator', 'hint' => null], ['method' => 'sms', 'hint' => '•••• 56'], ['method' => 'recovery_code', 'hint' => null]],
+            ],
             401,
             [],
             'application/json',
@@ -110,25 +117,30 @@ final class ErrorsTest extends TestCase
             $this->fail('Expected an MfaRequiredException.');
         } catch (MfaRequiredException $e) {
             $this->assertSame('mfa_abc', $e->mfaToken);
-            $this->assertSame(['totp', 'sms'], $e->methodNames());
+            $this->assertSame(['authenticator', 'sms', 'recovery_code'], $e->methodNames());
+            $this->assertSame('•••• 56', $e->hint('sms'));
+            $this->assertNull($e->hint('authenticator'));
             $this->assertSame(401, $e->status);
             $this->assertSame('mfa_required', $e->errorCode);
         }
     }
 
-    public function testMfaRequiredAsAHalProblem(): void
+    public function testAnUnverifiedAddressIsAnErrorCode(): void
     {
         $http = new MockHttpAdapter(MockHttpAdapter::json(
-            ['status' => 401, 'code' => 'mfa_required', 'title' => 'Unauthorized', 'detail' => 'MFA', 'errors' => ['mfaToken' => 'mfa_hal', 'methods' => ['email']]],
-            401,
+            ['error' => 'email_not_verified', 'error_description' => 'The email address isn\'t verified yet.', 'message' => 'The email address isn\'t verified yet.'],
+            400,
+            [],
+            'application/json',
         ));
 
         try {
             $this->channel($http)->auth->signInWithPassword('client', 'jamie@northwind.example', 'pw');
-            $this->fail('Expected an MfaRequiredException.');
-        } catch (MfaRequiredException $e) {
-            $this->assertSame('mfa_hal', $e->mfaToken);
-            $this->assertSame(['email'], $e->methodNames());
+            $this->fail('Expected an ApiException.');
+        } catch (ApiException $e) {
+            $this->assertNotInstanceOf(MfaRequiredException::class, $e);
+            $this->assertSame('email_not_verified', $e->errorCode);
+            $this->assertSame(400, $e->status);
         }
     }
 
