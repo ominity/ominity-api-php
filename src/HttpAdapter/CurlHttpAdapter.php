@@ -3,11 +3,12 @@
 namespace Ominity\Api\HttpAdapter;
 
 use Composer\CaBundle\CaBundle;
+use Ominity\Api\Client\ConnectionException;
 use Ominity\Api\Exceptions\ApiException;
 use Ominity\Api\Exceptions\CurlConnectTimeoutException;
 use Ominity\Api\OminityApiClient;
 
-final class CurlHttpAdapter implements HttpAdapterInterface
+final class CurlHttpAdapter implements HttpAdapterInterface, ResponseAwareHttpAdapterInterface
 {
     /**
      * Default response timeout (in seconds).
@@ -123,6 +124,100 @@ final class CurlHttpAdapter implements HttpAdapterInterface
         curl_close($curl);
 
         return $this->handleResponse($response, $statusCode, $contentType, $httpBody);
+    }
+
+    /**
+     * Send a request and return the whole response, whatever its status (for the 2.0 clients).
+     *
+     * Connection failures are retried like {@see send()}, with the same headers.
+     *
+     * @param array<string, string> $headers
+     * @throws \Ominity\Api\Client\ConnectionException
+     */
+    public function sendRequest(string $httpMethod, string $url, array $headers, ?string $httpBody): HttpResponse
+    {
+        $lastError = null;
+
+        for ($i = 0; $i <= self::MAX_RETRIES; $i++) {
+            usleep($i * self::DELAY_INCREASE_MS * 1000);
+
+            try {
+                return $this->attemptRawRequest($httpMethod, $url, $headers, $httpBody);
+            } catch (CurlConnectTimeoutException $e) {
+                $lastError = $e;
+            }
+        }
+
+        throw new ConnectionException(
+            "Unable to connect to the Ominity API. Maximum number of retries (" . self::MAX_RETRIES . ") reached.",
+            $lastError
+        );
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @throws CurlConnectTimeoutException
+     * @throws ConnectionException
+     */
+    private function attemptRawRequest(string $httpMethod, string $url, array $headers, ?string $httpBody): HttpResponse
+    {
+        $curl = curl_init($url);
+        $responseHeaders = [];
+
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $this->parseHeaders($headers));
+        curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, self::DEFAULT_CONNECT_TIMEOUT);
+        curl_setopt($curl, CURLOPT_TIMEOUT, self::DEFAULT_TIMEOUT);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($curl, CURLOPT_CAINFO, CaBundle::getBundledCaBundlePath());
+        curl_setopt($curl, CURLOPT_HEADERFUNCTION, function ($curl, string $line) use (&$responseHeaders): int {
+            $parts = explode(':', $line, 2);
+
+            if (count($parts) === 2) {
+                $name = strtolower(trim($parts[0]));
+                $value = trim($parts[1]);
+                $responseHeaders[$name] = isset($responseHeaders[$name]) ? $responseHeaders[$name] . ', ' . $value : $value;
+            } elseif (stripos($line, 'HTTP/') === 0) {
+                // A new status line (a redirect or 100 Continue): only the last response's headers count.
+                $responseHeaders = [];
+            }
+
+            return strlen($line);
+        });
+
+        if ($httpMethod === 'GET') {
+            curl_setopt($curl, CURLOPT_HTTPGET, true);
+        } elseif ($httpMethod === 'POST') {
+            curl_setopt($curl, CURLOPT_POST, true);
+            curl_setopt($curl, CURLOPT_POSTFIELDS, $httpBody ?? '');
+        } elseif (in_array($httpMethod, ['PUT', 'PATCH', 'DELETE'], true)) {
+            curl_setopt($curl, CURLOPT_CUSTOMREQUEST, $httpMethod);
+
+            if ($httpBody !== null) {
+                curl_setopt($curl, CURLOPT_POSTFIELDS, $httpBody);
+            }
+        } else {
+            throw new \InvalidArgumentException("Invalid http method: " . $httpMethod);
+        }
+
+        $startTime = microtime(true);
+        $response = curl_exec($curl);
+        $executionTime = microtime(true) - $startTime;
+
+        if (! is_string($response)) {
+            $curlErrorNumber = curl_errno($curl);
+            $curlErrorMessage = "Curl error: " . curl_error($curl);
+
+            if ($this->isConnectTimeoutError($curlErrorNumber, $executionTime)) {
+                throw new CurlConnectTimeoutException("Unable to connect to API. " . $curlErrorMessage);
+            }
+
+            throw new ConnectionException($curlErrorMessage);
+        }
+
+        $statusCode = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+
+        return new HttpResponse($statusCode, $responseHeaders, $response);
     }
 
     /**

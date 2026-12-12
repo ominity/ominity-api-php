@@ -9,10 +9,11 @@ use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\RequestOptions as GuzzleRequestOptions;
+use Ominity\Api\Client\ConnectionException;
 use Ominity\Api\Exceptions\ApiException;
 use Psr\Http\Message\ResponseInterface;
 
-final class Guzzle6And7HttpAdapter implements HttpAdapterInterface
+final class Guzzle6And7HttpAdapter implements HttpAdapterInterface, ResponseAwareHttpAdapterInterface
 {
     /**
      * Default response timeout (in seconds).
@@ -102,6 +103,25 @@ final class Guzzle6And7HttpAdapter implements HttpAdapterInterface
         }
 
         return $this->handleResponse($response);
+    }
+
+    /**
+     * Send a request and return the whole response, whatever its status (for the 2.0 clients).
+     *
+     * @param array<string, string> $headers
+     * @throws \Ominity\Api\Client\ConnectionException
+     */
+    public function sendRequest(string $httpMethod, string $url, array $headers, ?string $httpBody): HttpResponse
+    {
+        $request = new Request($httpMethod, $url, $headers, $httpBody);
+
+        try {
+            $response = $this->httpClient->send($request, ['http_errors' => false]);
+        } catch (GuzzleException $e) {
+            throw new ConnectionException('Unable to reach the Ominity API: ' . $e->getMessage(), $e);
+        }
+
+        return new HttpResponse($response->getStatusCode(), $response->getHeaders(), (string) $response->getBody());
     }
 
     /**
