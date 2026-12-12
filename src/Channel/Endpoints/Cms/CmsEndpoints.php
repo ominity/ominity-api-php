@@ -19,9 +19,9 @@ final class CmsEndpoints
     public ReadEndpoint $pages;
 
     /**
-     * Menus; `include=rendered` gives the item tree in the visitor's language.
+     * Menus; `include=rendered` gives the item tree in the request's language.
      */
-    public ReadEndpoint $menus;
+    public MenusEndpoint $menus;
 
     public LayoutsEndpoint $layouts;
 
@@ -32,7 +32,7 @@ final class CmsEndpoints
     public function __construct(BaseClient $client)
     {
         $this->pages = new ReadEndpoint($client, 'cms/pages', 'pages');
-        $this->menus = new ReadEndpoint($client, 'cms/menus', 'menus');
+        $this->menus = new MenusEndpoint($client);
         $this->layouts = new LayoutsEndpoint($client);
         $this->content = new ContentEndpoint($client);
         $this->routes = new RoutesEndpoint($client);

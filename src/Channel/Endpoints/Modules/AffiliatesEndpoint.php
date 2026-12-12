@@ -29,14 +29,13 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * Links the customer to an affiliate.
+     * Links the customer to the affiliate with this customer code.
      *
-     * @param array<string, mixed> $data
      * @throws ApiException
      */
-    public function setAffiliate(int|string $customerId, array $data, ?RequestOptions $options = null): Resource
+    public function setAffiliate(int|string $customerId, string $affiliateCode, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('affiliates/customers/%s/affiliate', $customerId), $data, $options);
+        return $this->postResource($this->path('affiliates/customers/%s/affiliate', $customerId), ['affiliate_code' => $affiliateCode], $options);
     }
 
     /**
@@ -48,25 +47,24 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * Finds an affiliate to link to (e.g. by code).
+     * Finds the affiliate with this customer code, to show before linking.
      *
-     * @param array<string, mixed> $query
      * @throws ApiException
      */
-    public function lookup(int|string $customerId, array $query, ?RequestOptions $options = null): Resource
+    public function lookup(int|string $customerId, string $code, ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('affiliates/customers/%s/affiliate/lookup', $customerId), $query, $options);
+        return $this->getResource($this->path('affiliates/customers/%s/affiliate/lookup', $customerId), ['code' => $code], $options);
     }
 
     /**
-     * Invitations of affiliates to become the customer's affiliate.
+     * Invitations of affiliates to become the customer's affiliate (`relationships`).
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function invitations(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('affiliates/customers/%s/affiliate/invitations', $customerId), $query, null, $options);
+        return $this->getPage($this->path('affiliates/customers/%s/affiliate/invitations', $customerId), $query, 'relationships', $options);
     }
 
     /**
@@ -86,7 +84,7 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * How the affiliate is settled.
+     * How the affiliate is settled (`cash` or `credit`).
      *
      * @throws ApiException
      */
@@ -96,27 +94,27 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param string $method `cash` or `credit`.
      * @throws ApiException
      */
-    public function updateSettlement(int|string $customerId, array $data, ?RequestOptions $options = null): Resource
+    public function updateSettlement(int|string $customerId, string $method, ?RequestOptions $options = null): Resource
     {
-        return $this->putResource($this->path('affiliates/customers/%s/affiliate-settlement', $customerId), $data, $options);
+        return $this->putResource($this->path('affiliates/customers/%s/affiliate-settlement', $customerId), ['method' => $method], $options);
     }
 
     /**
-     * The affiliate's clients.
+     * The affiliate's clients (`relationships`); `status` filters: invited, active, declined or ended.
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function clients(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('affiliates/customers/%s/affiliate-clients', $customerId), $query, null, $options);
+        return $this->getPage($this->path('affiliates/customers/%s/affiliate-clients', $customerId), $query, 'relationships', $options);
     }
 
     /**
-     * Invites an existing customer to become a client.
+     * Invites an existing customer to become a client: `client_code` or `client_email` (its owner's address).
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -127,7 +125,8 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * Creates a new customer account as a client.
+     * Creates a new customer account as a client: `name`, `type`, `email`, `phone`, `company_vat`, `owner_email`,
+     * `accept_url` (with `{token}`) and `language`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -138,7 +137,7 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * Invites the owner of a client account the affiliate created.
+     * Invites the owner of a client account the affiliate created: `owner_email`, `accept_url` and `language`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -165,13 +164,13 @@ final class AffiliatesEndpoint extends Endpoint
     }
 
     /**
-     * Who pays for the client.
+     * What the affiliate pays for of the client.
      *
-     * @param array<string, mixed> $data
+     * @param string $billing `off`, `ordered_by_payer` or `everything`.
      * @throws ApiException
      */
-    public function updateClientBilling(int|string $customerId, int|string $relationshipId, array $data, ?RequestOptions $options = null): Resource
+    public function updateClientBilling(int|string $customerId, int|string $relationshipId, string $billing, ?RequestOptions $options = null): Resource
     {
-        return $this->putResource($this->path('affiliates/customers/%s/affiliate-clients/%s/billing', $customerId, $relationshipId), $data, $options);
+        return $this->putResource($this->path('affiliates/customers/%s/affiliate-clients/%s/billing', $customerId, $relationshipId), ['billing' => $billing], $options);
     }
 }

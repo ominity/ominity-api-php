@@ -13,9 +13,6 @@ use Ominity\Api\Client\Resource;
 
 /**
  * The signed-in user (`account/…`): needs a user access token.
- *
- * Password, phone verification, MFA, recovery codes, sign-ins, self-service customers and accepting invitations
- * follow the route contract of channel-api-clients.md §10.3.
  */
 final class AccountEndpoint extends Endpoint
 {
@@ -41,7 +38,7 @@ final class AccountEndpoint extends Endpoint
     }
 
     /**
-     * Name, language, phone (E.164).
+     * `firstName`, `lastName`, `language` and `phone` (international format, stored in E.164).
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -52,7 +49,8 @@ final class AccountEndpoint extends Endpoint
     }
 
     /**
-     * The customers the user owns or belongs to; one of them goes in `Ominity-Customer` (`setCustomer()`).
+     * The customers the user owns or belongs to (`customers`); one of them goes in `Ominity-Customer`
+     * (`setCustomer()`).
      *
      * @param array<string, mixed> $query
      * @throws ApiException
@@ -63,7 +61,9 @@ final class AccountEndpoint extends Endpoint
     }
 
     /**
-     * A self-service customer the user owns, when the channel allows it. Route contract §10.3.
+     * A customer the user owns, when the channel allows self-service accounts (403
+     * `customer.self_service_disabled` otherwise): `type` (`business`, the default, or `private`) and `name` (required
+     * for a business). Needs a verified email address. Answers the customer (201).
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -84,6 +84,9 @@ final class AccountEndpoint extends Endpoint
     }
 
     /**
+     * Gives or withdraws consent per topic; needs a verified email address (409 otherwise). The visitor's IP address
+     * is the request's (or the one forwarded with `setVisitor()`), never one in `$data`.
+     *
      * @param array<string, mixed> $data
      * @throws ApiException
      */
@@ -93,32 +96,32 @@ final class AccountEndpoint extends Endpoint
     }
 
     /**
-     * Changes the password; the user's other tokens are revoked. Route contract §10.3.
+     * Changes the password (204) and signs the account out everywhere except this session. `$currentPassword` is
+     * required when the account has a password; without one, a sign-in of the last 10 minutes is.
      *
-     * @param array<string, mixed> $data
      * @throws ApiException
      */
-    public function changePassword(string $currentPassword, string $newPassword, array $data = [], ?RequestOptions $options = null): Resource
+    public function changePassword(?string $currentPassword, string $newPassword, ?RequestOptions $options = null): Resource
     {
-        return $this->patchResource('account/password', [
+        return $this->patchResource('account/password', array_filter([
             'currentPassword' => $currentPassword,
             'password' => $newPassword,
-        ] + $data, $options);
+        ], fn (?string $value): bool => $value !== null), $options);
     }
 
     /**
-     * Texts a verification code to the account's phone (or `phone`, E.164). Route contract §10.3.
+     * Texts a verification code to the account's phone number (set it with {@see update()}). Answers 202 with
+     * `expiresAt`.
      *
-     * @param array<string, mixed> $data
      * @throws ApiException
      */
-    public function sendPhoneVerification(array $data = [], ?RequestOptions $options = null): Resource
+    public function sendPhoneVerification(?RequestOptions $options = null): Resource
     {
-        return $this->postResource('account/phone/verification', $data, $options);
+        return $this->postResource('account/phone/verification', [], $options);
     }
 
     /**
-     * Confirms the phone with the texted code. Route contract §10.3.
+     * Checks the texted code; answers `phone` and `phoneVerified`.
      *
      * @throws ApiException
      */
@@ -128,18 +131,20 @@ final class AccountEndpoint extends Endpoint
     }
 
     /**
-     * Recent sign-ins: time, method, device, approximate place. Route contract §10.3.
+     * The account's sign-ins, newest first (`user_logins`): when, how (`method`), on which channel, roughly where and
+     * on what device.
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function signIns(array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage('account/sign-ins', $query, 'sign_ins', $options);
+        return $this->getPage('account/sign-ins', $query, 'user_logins', $options);
     }
 
     /**
-     * Joins the customer of an invitation (see `$channel->auth->invitation($token)`). Route contract §10.3.
+     * Joins the customer of an invitation of this channel (see `$channel->auth->invitation($token)`), for the user it
+     * was sent to (403 otherwise; 409 when it is no longer open). Answers the membership.
      *
      * @throws ApiException
      */

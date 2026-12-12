@@ -20,16 +20,17 @@ final class PaymentMethodsEndpoint extends Endpoint
      */
     public function list(array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage('commerce/payment-methods', $query, 'paymentmethods', $options);
+        return $this->getPage('commerce/payment-methods', $query, 'payment_methods', $options);
     }
 
     /**
-     * The issuers of a method (banks, gift cards). Route contract §10.5 of channel-api-clients.md.
+     * The enabled issuers of an active method of the channel (banks, gift cards): `issuers`, paginated.
      *
+     * @param array<string, mixed> $query E.g. `page`, `limit`.
      * @throws ApiException
      */
-    public function issuers(int|string $paymentMethodId, ?RequestOptions $options = null): Page
+    public function issuers(int $paymentMethodId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/payment-methods/%s/issuers', $paymentMethodId), [], 'issuers', $options);
+        return $this->getPage($this->path('commerce/payment-methods/%s/issuers', $paymentMethodId), $query, 'issuers', $options);
     }
 }

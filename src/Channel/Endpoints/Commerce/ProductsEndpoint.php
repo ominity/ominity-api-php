@@ -29,7 +29,7 @@ final class ProductsEndpoint extends ReadEndpoint
      */
     public function offers(int|string $productId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/products/%s/offers', $productId), $query, 'product_offers', $options);
+        return $this->getPage($this->path('commerce/products/%s/offers', $productId), $query, 'offers', $options);
     }
 
     /**

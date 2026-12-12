@@ -14,9 +14,7 @@ use Ominity\Api\Client\Resource;
 /**
  * A customer of the signed-in user (`commerce/customers/{customer}`), with the permissions of the user's role.
  * A customer the user neither owns nor belongs to answers 404; a role without the permission 403.
- *
- * Update, groups, roles, permissions and the users, invitations, mandates and payments sub-endpoints follow the route
- * contract of channel-api-clients.md §10.4.
+
  */
 final class CustomersEndpoint extends Endpoint
 {
@@ -54,7 +52,8 @@ final class CustomersEndpoint extends Endpoint
     }
 
     /**
-     * Route contract §10.4.
+     * `type`, `name`, `companyVat`, `email`, `phone` (international format), `billingAddressId`, `shippingAddressId`
+     * and, for the owner only, `ownerId` (a member's user id). Needs `customer.manage`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -87,7 +86,8 @@ final class CustomersEndpoint extends Endpoint
     }
 
     /**
-     * Settings the customer may edit (document delivery today): own value and what applies without it.
+     * Settings the customer may edit (document delivery today): `settings`, each with its own value and what applies
+     * without it.
      *
      * @throws ApiException
      */
@@ -97,41 +97,45 @@ final class CustomersEndpoint extends Endpoint
     }
 
     /**
-     * @param array<string, mixed> $data
+     * Sets settings by key; null resets one: `['documents.delivery_method' => 'peppol']`.
+     *
+     * @param array<string, mixed> $settings
      * @throws ApiException
      */
-    public function updateSettings(int|string $customerId, array $data, ?RequestOptions $options = null): Resource
+    public function updateSettings(int|string $customerId, array $settings, ?RequestOptions $options = null): Resource
     {
-        return $this->patchResource($this->path('commerce/customers/%s/settings', $customerId), $data, $options);
+        return $this->patchResource($this->path('commerce/customers/%s/settings', $customerId), ['settings' => $settings], $options);
     }
 
     /**
-     * The customer's groups. Route contract §10.4.
+     * The customer's groups (`customer_groups`).
      *
      * @throws ApiException
      */
     public function groups(int|string $customerId, ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/groups', $customerId), [], 'groups', $options);
+        return $this->getPage($this->path('commerce/customers/%s/groups', $customerId), [], 'customer_groups', $options);
     }
 
     /**
-     * The roles members can have. Route contract §10.4.
+     * The roles the channel lets members have (`customer_user_roles`).
      *
      * @throws ApiException
      */
     public function roles(int|string $customerId, ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/roles', $customerId), [], 'roles', $options);
+        return $this->getPage($this->path('commerce/customers/%s/roles', $customerId), [], 'customer_user_roles', $options);
     }
 
     /**
-     * Every customer permission a role can hold (`commerce/customer-permissions`). Route contract §10.4.
+     * Every permission a role can hold (`commerce/customer-permissions`): `groups` (`key`, `name`) and `permissions`
+     * (`key`, `group`, `name`). Needs `customer.users.view` in the customer of `Ominity-Customer`, or in any customer
+     * of the user.
      *
      * @throws ApiException
      */
-    public function permissions(?RequestOptions $options = null): Page
+    public function permissions(?RequestOptions $options = null): Resource
     {
-        return $this->getPage('commerce/customer-permissions', [], 'permissions', $options);
+        return $this->getResource('commerce/customer-permissions', [], $options);
     }
 }

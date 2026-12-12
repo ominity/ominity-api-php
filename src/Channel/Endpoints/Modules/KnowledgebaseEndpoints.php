@@ -34,7 +34,8 @@ final class KnowledgebaseEndpoints extends Endpoint
     }
 
     /**
-     * Feedback on an article (limited per visitor IP).
+     * Feedback on an article (limited per visitor IP): `type` (e.g. `helpful`), `rating` (1 to 5, for `rating`) and
+     * `comment`.
      *
      * @param array<string, mixed> $data E.g. `type`, `comment`.
      * @throws ApiException
@@ -45,13 +46,13 @@ final class KnowledgebaseEndpoints extends Endpoint
     }
 
     /**
-     * The passages of articles that answer a question best.
+     * The passages of readable articles that answer a question best (`knowledgebase_passages`).
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function passages(string $question, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage('knowledgebase/passages', ['question' => $question] + $query, null, $options);
+        return $this->getPage('knowledgebase/passages', ['question' => $question] + $query, 'knowledgebase_passages', $options);
     }
 }

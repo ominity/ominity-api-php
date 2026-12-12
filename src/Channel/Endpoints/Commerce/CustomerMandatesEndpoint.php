@@ -11,8 +11,8 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * A customer's payment mandates (`commerce/customers/{customer}/mandates`). Route contract §10.4 of
- * channel-api-clients.md.
+ * A customer's payment mandates (`commerce/customers/{customer}/mandates`). Needs `mandates.view`; `mandates`,
+ * paginated. Revoking needs `mandates.manage` and answers 204.
  */
 final class CustomerMandatesEndpoint extends Endpoint
 {

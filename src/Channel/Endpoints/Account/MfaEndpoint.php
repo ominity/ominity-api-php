@@ -11,32 +11,40 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * The signed-in user's MFA methods and recovery codes (`account/mfa-methods`, `account/recovery-codes`).
- * Changes need a sign-in of the last 10 minutes. Route contract §10.3 of channel-api-clients.md.
+ * The signed-in user's two-factor methods and recovery codes (`account/mfa-methods`, `account/recovery-codes`).
+ * Methods are `authenticator`, `email` and `sms`. Changes need a sign-in of the last 10 minutes.
  */
 final class MfaEndpoint extends Endpoint
 {
     /**
+     * The methods the account has (on, or being set up) and the ones it can add (`isEnabled: false`, no dates):
+     * `user_mfa_methods`.
+     *
      * @throws ApiException
      */
     public function list(?RequestOptions $options = null): Page
     {
-        return $this->getPage('account/mfa-methods', [], 'mfa_methods', $options);
+        return $this->getPage('account/mfa-methods', [], 'user_mfa_methods', $options);
     }
 
     /**
-     * Starts enabling a method (e.g. `totp`, `sms`, `email`); answers its setup (TOTP secret / QR code).
+     * Starts adding a method (201): `authenticator` answers its QR code and secret, `email` and `sms` send a code.
+     * Confirm it with {@see confirm()}.
      *
-     * @param array<string, mixed> $data
+     * @param string|null $phone For `sms`: the number, in international format.
      * @throws ApiException
      */
-    public function enable(string $method, array $data = [], ?RequestOptions $options = null): Resource
+    public function enable(string $method, ?string $phone = null, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('account/mfa-methods/%s', $method), $data, $options);
+        return $this->postResource(
+            $this->path('account/mfa-methods/%s', $method),
+            $phone === null ? [] : ['phone' => $phone],
+            $options,
+        );
     }
 
     /**
-     * Confirms a method with a code it produced.
+     * Turns the method on with a code from it.
      *
      * @throws ApiException
      */
@@ -46,6 +54,8 @@ final class MfaEndpoint extends Endpoint
     }
 
     /**
+     * Removes a method (204).
+     *
      * @throws ApiException
      */
     public function disable(string $method, ?RequestOptions $options = null): Resource
@@ -54,22 +64,26 @@ final class MfaEndpoint extends Endpoint
     }
 
     /**
-     * How many recovery codes are left.
+     * The account's recovery codes, masked (the last two characters); used ones have `usedAt`
+     * (`user_recovery_codes`).
      *
      * @throws ApiException
      */
-    public function recoveryCodes(?RequestOptions $options = null): Resource
+    public function recoveryCodes(?RequestOptions $options = null): Page
     {
-        return $this->getResource('account/recovery-codes', [], $options);
+        return $this->getPage('account/recovery-codes', [], 'user_recovery_codes', $options);
     }
 
     /**
-     * New recovery codes; the answer is the only time they are shown.
+     * Replaces the recovery codes (201). The answer is the only time the codes are shown in full.
      *
+     * @return list<Resource>
      * @throws ApiException
      */
-    public function regenerateRecoveryCodes(?RequestOptions $options = null): Resource
+    public function regenerateRecoveryCodes(?RequestOptions $options = null): array
     {
-        return $this->postResource('account/recovery-codes', [], $options);
+        $codes = $this->postResource('account/recovery-codes', [], $options)->embedded('user_recovery_codes');
+
+        return is_array($codes) ? $codes : [];
     }
 }

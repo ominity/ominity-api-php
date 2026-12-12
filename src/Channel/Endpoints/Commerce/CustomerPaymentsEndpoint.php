@@ -11,7 +11,8 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * A customer's payments (`commerce/customers/{customer}/payments`). Route contract §10.4 of channel-api-clients.md.
+ * A customer's payments (`commerce/customers/{customer}/payments`). Needs `payments.view`; `payments`,
+ * paginated.
  */
 final class CustomerPaymentsEndpoint extends Endpoint
 {

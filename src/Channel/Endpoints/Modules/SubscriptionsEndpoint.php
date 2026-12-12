@@ -12,7 +12,7 @@ use Ominity\Api\Client\Resource;
 
 /**
  * The Subscriptions module (`subscriptions/customers/{customer}/…`), with the customer permissions of the signed-in
- * user. Options and changes follow the route contract of channel-api-clients.md §10.4.
+ * user.
  */
 final class SubscriptionsEndpoint extends Endpoint
 {
@@ -35,7 +35,8 @@ final class SubscriptionsEndpoint extends Endpoint
     }
 
     /**
-     * Quotes or schedules the cancellation, as the data says (e.g. `confirm`, `reason`).
+     * Cancels the subscription: `timing` (`immediate` or `period_end`, where the merchant allows a choice) and
+     * `quoteId`: without it the answer is a quote of the cancellation, with the quote's id it is scheduled.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -56,7 +57,7 @@ final class SubscriptionsEndpoint extends Endpoint
     }
 
     /**
-     * What the subscription can change to (products, intervals). Route contract §10.4.
+     * What the subscription can change to (offers, seats, timing).
      *
      * @throws ApiException
      */
@@ -66,7 +67,8 @@ final class SubscriptionsEndpoint extends Endpoint
     }
 
     /**
-     * Prices a change without making it. Route contract §10.4.
+     * Prices a change without making it: `toOfferId`, `seats`, `timing` (`immediate` or `period_end`). Confirm it
+     * with {@see createChange()} and the quote's id.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -77,7 +79,7 @@ final class SubscriptionsEndpoint extends Endpoint
     }
 
     /**
-     * Route contract §10.4.
+     * Makes a quoted change: `quoteId`, and `promotionCodes` for the order of an immediate upgrade.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -88,7 +90,7 @@ final class SubscriptionsEndpoint extends Endpoint
     }
 
     /**
-     * Withdraws a scheduled change. Route contract §10.4.
+     * Withdraws a scheduled change (204).
      *
      * @throws ApiException
      */

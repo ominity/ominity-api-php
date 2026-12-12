@@ -29,7 +29,7 @@ final class OrdersEndpoint extends Endpoint
      * to `$redirectUrl` (on one of the channel's domains). The API requires an `Idempotency-Key`: one is generated, or
      * pass your own with `RequestOptions::idempotent()` and reuse it on retries.
      *
-     * @param array<string, mixed> $data E.g. `issuerId`.
+     * @param array<string, mixed> $data E.g. `issuerId` (one of `$channel->commerce->paymentMethods->issuers()`).
      * @throws ApiException
      */
     public function createPayment(int|string $orderId, int $paymentMethodId, string $redirectUrl, array $data = [], ?RequestOptions $options = null): Resource
@@ -41,7 +41,7 @@ final class OrdersEndpoint extends Endpoint
     }
 
     /**
-     * The payments of an order. Route contract §10.5 of channel-api-clients.md.
+     * The payments of an order (`payments`).
      *
      * @param array<string, mixed> $query
      * @throws ApiException
@@ -52,7 +52,7 @@ final class OrdersEndpoint extends Endpoint
     }
 
     /**
-     * Route contract §10.5 of channel-api-clients.md.
+     * A payment of an order.
      *
      * @throws ApiException
      */
@@ -62,13 +62,15 @@ final class OrdersEndpoint extends Endpoint
     }
 
     /**
-     * Cancels an unpaid order that is not fulfilled. Route contract §10.4 of channel-api-clients.md.
+     * Cancels an order that is not paid yet (a draft, or one waiting for payment without a payment in progress) and
+     * answers it. An order that was paid, shipped or completed answers 422 (`order.not_cancellable`), one with a
+     * payment in progress 422 (`order.payment_in_progress`); a cancelled order is answered as it is. Needs the
+     * customer's `orders.place`, or the order's own user.
      *
-     * @param array<string, mixed> $data E.g. `reason`.
      * @throws ApiException
      */
-    public function cancel(int|string $orderId, array $data = [], ?RequestOptions $options = null): Resource
+    public function cancel(int|string $orderId, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('commerce/orders/%s/cancellation', $orderId), $data, $options);
+        return $this->postResource($this->path('commerce/orders/%s/cancellation', $orderId), [], $options);
     }
 }

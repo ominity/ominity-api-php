@@ -11,12 +11,16 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * Routes (`cms/routes`): the list for sitemaps and static paths, and resolving a path to its route with its page or
- * entry and the alternates per language. Route contract §10.5 of channel-api-clients.md.
+ * Page routes (`cms/routes`), for storefront routers, sitemaps and static params. A route is `name` (`page`),
+ * `locale`, `parameters` (`id`, `slug`; the home page's slug is `/`) and `alternates` (the route per language of the
+ * channel). Pages only: products, categories and content entries keep the storefront's own URL patterns.
  */
 final class RoutesEndpoint extends Endpoint
 {
     /**
+     * The route of every page, in the request's language (`routes`). Filters: `filter[id]`, `filter[slug]` (partial,
+     * exact when it starts with `/`), `filter[published]`, `filter[publishedAt]`; sorts: `id`, `publishedAt`.
+     *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
@@ -36,9 +40,11 @@ final class RoutesEndpoint extends Endpoint
     }
 
     /**
-     * The route of a path, e.g. `/nl/producten/hemd`, with its page or entry.
+     * The route of a path (without the domain or the storefront's language prefix; `/` is the home page), in the
+     * language whose slug the path is, with the page in `_embedded.page` (`include=content` adds its components).
+     * When `locale` differs from the request's language, redirect to the route of `alternates`. No page answers 404.
      *
-     * @param array<string, mixed> $query E.g. `include`.
+     * @param array<string, mixed> $query E.g. `['include' => 'content']`.
      * @throws ApiException
      */
     public function resolve(string $path, array $query = [], ?RequestOptions $options = null): Resource

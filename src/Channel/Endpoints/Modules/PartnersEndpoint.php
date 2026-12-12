@@ -39,18 +39,20 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * The access grants the partner holds on its clients.
+     * The access grants the partner holds on its clients (`access_grants`); `status` filters: requested, active,
+     * expired, ended or declined.
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function partnerAccessGrants(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('partners/customers/%s/partner/access-grants', $customerId), $query, null, $options);
+        return $this->getPage($this->path('partners/customers/%s/partner/access-grants', $customerId), $query, 'access_grants', $options);
     }
 
     /**
-     * Requests access to a client.
+     * Requests access to a client: `client_code` or `client_email`, `name`, `role_ids`, `permissions`,
+     * `duration_days` and `auto_extend`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -69,7 +71,8 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Which of the partner's users work on the grant.
+     * Which of the partner's users work on the grant: `assignments`, each with `role_id` or `user_id` and optional
+     * `permissions`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -90,7 +93,9 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Creates a client account managed by the partner.
+     * Creates a client account managed by the partner: `name`, `type`, `email`, `phone`, `company_vat`,
+     * `owner_email`, `accept_url` (with `{token}`), `language`, `access_name`, `role_ids`, `permissions`,
+     * `duration_days` and `auto_extend`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -101,6 +106,8 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
+     * Invites the owner of a client account the partner created: `owner_email`, `accept_url` and `language`.
+     *
      * @param array<string, mixed> $data
      * @throws ApiException
      */
@@ -110,18 +117,19 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * The access the customer grants partners.
+     * The access the customer grants partners (`access_grants`); `status` filters as for the partner's list.
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function accessGrants(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('partners/customers/%s/access-grants', $customerId), $query, null, $options);
+        return $this->getPage($this->path('partners/customers/%s/access-grants', $customerId), $query, 'access_grants', $options);
     }
 
     /**
-     * Grants a partner access.
+     * Grants a partner access: `partner_code`, `name`, `role_ids`, `permissions`, `duration_days` and
+     * `auto_extend`.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -132,14 +140,13 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Finds a partner to grant access to.
+     * Finds the partner with this customer code, to show before granting access.
      *
-     * @param array<string, mixed> $query
      * @throws ApiException
      */
-    public function lookupPartner(int|string $customerId, array $query, ?RequestOptions $options = null): Resource
+    public function lookupPartner(int|string $customerId, string $code, ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('partners/customers/%s/access-grants/partner-lookup', $customerId), $query, $options);
+        return $this->getResource($this->path('partners/customers/%s/access-grants/partner-lookup', $customerId), ['code' => $code], $options);
     }
 
     /**
@@ -168,7 +175,7 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Narrows what a partner may do.
+     * Narrows what a partner may do: `permissions` to take away.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -189,7 +196,7 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * Whether partners may ask for access, and how requests are handled.
+     * Whether partners may ask for access (`access_requests`: `anyone` or `nobody`).
      *
      * @throws ApiException
      */
@@ -199,11 +206,11 @@ final class PartnersEndpoint extends Endpoint
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param string $accessRequests `anyone` or `nobody`.
      * @throws ApiException
      */
-    public function updateAccessRequestPolicy(int|string $customerId, array $data, ?RequestOptions $options = null): Resource
+    public function updateAccessRequestPolicy(int|string $customerId, string $accessRequests, ?RequestOptions $options = null): Resource
     {
-        return $this->putResource($this->path('partners/customers/%s/access-request-policy', $customerId), $data, $options);
+        return $this->putResource($this->path('partners/customers/%s/access-request-policy', $customerId), ['access_requests' => $accessRequests], $options);
     }
 }

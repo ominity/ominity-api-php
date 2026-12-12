@@ -36,7 +36,9 @@ final class BillingEndpoint extends Endpoint
     }
 
     /**
-     * Asks another customer to pay for this one.
+     * Asks another customer to pay for this one: `payer_email` (the paying customer's owner) and `mode`
+     * (`ordered_by_payer`, the default, or `everything`). Always answers 202 `{status: sent}`, whether or not the
+     * address belongs to a customer.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -73,18 +75,19 @@ final class BillingEndpoint extends Endpoint
     }
 
     /**
-     * The customers this one pays for.
+     * The customers this one pays for (`billing_links`); `status` filters: invited, active, declined or ended.
      *
      * @param array<string, mixed> $query
      * @throws ApiException
      */
     public function clients(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/billing-clients', $customerId), $query, null, $options);
+        return $this->getPage($this->path('commerce/customers/%s/billing-clients', $customerId), $query, 'billing_links', $options);
     }
 
     /**
-     * Offers to pay for another customer.
+     * Offers to pay for another customer: `customer_code` or `customer_email` (its owner), and `mode`
+     * (`ordered_by_payer`, the default, or `everything`). Answers the link, or 202 `{status: sent}` for an address.
      *
      * @param array<string, mixed> $data
      * @throws ApiException
@@ -103,12 +106,13 @@ final class BillingEndpoint extends Endpoint
     }
 
     /**
-     * @param array<string, mixed> $data
+     * What this customer pays for: `ordered_by_payer` or `everything`.
+     *
      * @throws ApiException
      */
-    public function updateClient(int|string $customerId, int|string $linkId, array $data, ?RequestOptions $options = null): Resource
+    public function updateClient(int|string $customerId, int|string $linkId, string $mode, ?RequestOptions $options = null): Resource
     {
-        return $this->patchResource($this->path('commerce/customers/%s/billing-clients/%s', $customerId, $linkId), $data, $options);
+        return $this->patchResource($this->path('commerce/customers/%s/billing-clients/%s', $customerId, $linkId), ['mode' => $mode], $options);
     }
 
     /**

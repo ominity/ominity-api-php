@@ -11,7 +11,7 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * The members of a customer (`commerce/customers/{customer}/users`). Route contract §10.4 of channel-api-clients.md.
+ * The members of a customer (`commerce/customers/{customer}/users`). `customer_users`, paginated.
  */
 final class CustomerUsersEndpoint extends Endpoint
 {
@@ -21,18 +21,17 @@ final class CustomerUsersEndpoint extends Endpoint
      */
     public function list(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('commerce/customers/%s/users', $customerId), $query, 'users', $options);
+        return $this->getPage($this->path('commerce/customers/%s/users', $customerId), $query, 'customer_users', $options);
     }
 
     /**
-     * E.g. a member's role.
+     * Gives a member another role (one of {@see CustomersEndpoint::roles()}).
      *
-     * @param array<string, mixed> $data
      * @throws ApiException
      */
-    public function update(int|string $customerId, int|string $userId, array $data, ?RequestOptions $options = null): Resource
+    public function update(int|string $customerId, int|string $userId, int $roleId, ?RequestOptions $options = null): Resource
     {
-        return $this->patchResource($this->path('commerce/customers/%s/users/%s', $customerId, $userId), $data, $options);
+        return $this->patchResource($this->path('commerce/customers/%s/users/%s', $customerId, $userId), ['roleId' => $roleId], $options);
     }
 
     /**

@@ -10,8 +10,9 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * VAT number validation (`commerce/vat-numbers/{number}`): valid, name, address, exempt. Public, cached and
- * rate-limited. Route contract §10.5 of channel-api-clients.md.
+ * VAT number checks (`commerce/vat-numbers/{number}`): `vatNumber`, `countryCode`, `isValid`, `isTaxExempt` (as
+ * checkout decides) and `validatedAt`. Public, checked with VIES and remembered for a while; 60 checks per hour per
+ * visitor. A number that is not a VAT number answers 422 (`vat_number.invalid_format`).
  */
 final class VatNumbersEndpoint extends Endpoint
 {
