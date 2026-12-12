@@ -91,11 +91,16 @@ use Ominity\Api\Channel\Auth\MfaRequiredException;
 try {
     $tokens = $channel->auth->signInWithPassword($clientId, $email, $password);
 } catch (MfaRequiredException $mfa) {
-    // $mfa->methodNames(): e.g. ['totp', 'sms']
-    $channel->auth->sendMfaCode($mfa->mfaToken, 'sms');
+    // $mfa->methodNames(): e.g. ['authenticator', 'sms', 'recovery_code']; $mfa->hint('sms'): '•••• 56'
+    $channel->auth->sendMfaCode($clientId, $mfa->mfaToken, 'sms'); // email and sms only
     $tokens = $channel->auth->exchangeMfaCode($clientId, $mfa->mfaToken, 'sms', $code);
 }
 ```
+
+An account that has not confirmed its address yet answers `email_not_verified` (`$e->errorCode`). Sign-up never signs
+in: `auth->signUp([...])` answers `emailVerification`; when true the emailed code goes to `auth->exchangeEmailCode()`
+(confirms and signs in) or `auth->confirmEmailVerification($email, $code)`. A password reset link carries `token` and
+`uid`: `auth->confirmPasswordReset($token, $newPassword, $uid)`.
 
 The hosted sign-in page (authorization code with PKCE):
 
@@ -104,15 +109,16 @@ use Ominity\Api\Channel\Auth\Pkce;
 
 $pkce = Pkce::create();
 $state = Pkce::state();
-// Keep $pkce->verifier and $state in the session.
-$url = $channel->auth->authorizationUrl('main', $clientId, 'https://shop.example.test/callback', $pkce, $state);
+// Keep $pkce->verifier and $state in the session. The hosted page takes the channel's numeric id.
+$channelId = $channel->channel->get()->id;
+$url = $channel->auth->authorizationUrl($channelId, $clientId, 'https://shop.example.test/callback', $pkce, $state);
 
 // On the callback, after comparing the state:
 $tokens = $channel->auth->exchangeAuthorizationCode($clientId, $_GET['code'], 'https://shop.example.test/callback', $verifier);
 ```
 
 Social providers work the same way: `auth->socialProviders()`, then
-`auth->authorizeSocialProvider('google', $redirectUri, $pkce, $state)` gives the provider's URL.
+`auth->authorizeSocialProvider('google', $clientId, $redirectUri, $pkce, $state)->url` is the provider's page.
 
 ### Cart and checkout
 
@@ -201,15 +207,16 @@ try {
 | `account` | profile, customers, contact preferences, password, phone verification, sign-ins, invitations; `passkeys`, `mfa` (methods and recovery codes) |
 | `channel` | the channel, its languages, currencies and countries; the preview |
 | `commerce` | `products` (+ offers), `categories`, `productGroups`, `reviews`, `carts`, `paymentMethods` (+ issuers), `orders` (+ payments, cancellation), `invoices` (+ PDF), `customers` (+ `addresses`, `users`, `invitations`, `mandates`, `payments`, `billing`, orders, invoices, settings, groups, roles, permissions), `vatNumbers` |
-| `cms` | `pages`, `menus`, `layouts`, `content`, `routes` (+ resolve a path) |
+| `cms` | `pages`, `menus` (+ `findByIdentifier()`), `layouts`, `content`, `routes` (+ resolve a path) |
 | `tracking`, `graphql` | events; GraphQL reads (`meta()->queryCost`) |
 | `blog`, `knowledgebase`, `bookings`, `forms`, `subscriptions`, `affiliates`, `partners` | the modules' Channel routes |
 
-Some of these routes are being added to the platform now (the route contract of the Channel API clients plan): sign-in
-with a password, MFA and the hosted page, sign-up, password reset, social providers, invitations, the account's
-password, phone, MFA and sign-ins, team members and invitations, mandates and payments of a customer, order
-cancellation and payments, payment method issuers, VAT numbers, tracking, route resolution, form uploads and
-subscription changes. On an installation that doesn't have them yet, they answer 404.
+Installations from December 2026 on have every one of these routes; an older installation answers 404 for the ones
+it lacks.
+
+Form file fields take two steps: `forms->createUpload($formId, $field, $filename, $mimeType, $size)` answers a
+presigned `url` and `headers`; `PUT` the file there, then submit `FormsEndpoint::fileAnswer($upload)` as the field's
+answer: `forms->submit($formId, ['resume' => FormsEndpoint::fileAnswer($upload)], $recaptchaToken)`.
 
 ### Modules and other routes
 

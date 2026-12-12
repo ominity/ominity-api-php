@@ -136,11 +136,18 @@ Written down because they were made without a separate review:
    the client only sends what it is given.
 4. **Writes get a 32-character random `Idempotency-Key`** (the 1.x generator, longer); DELETE and PUT count as writes.
 5. **Visitor headers need the secret key**: `setVisitor()` refuses a publishable key, as the API ignores them.
-6. **`signInWithPassword()` sends the address as `username` and `email`**, so it works with OAuth's field name and the
-   contract's.
-7. **Routes of the platform's route contract are included** (marked in their docblocks) although some are not live
-   everywhere yet; they answer 404 on installations without them.
+6. **`signInWithPassword()` sends the address as `username`**, OAuth's field name (the API also reads `email`).
+7. **Every route of the Channel API as built in December 2026 is included**; older installations answer 404 for the
+   ones they lack.
 8. **The cURL adapter waits 1, 2, 3… seconds between connection retries for the new clients**, like the Guzzle
    middleware (the 1.x code path waited microseconds; it is left as it was).
 9. **Lists of scalars in a query become comma-separated** (`include=offers,category`, `filter[id]=1,2`), as the API
    reads them.
+10. **Typed arguments where a route takes a few fixed fields** (`sendMfaCode($clientId, $mfaToken, $method)`,
+    `confirmPasswordReset($token, $password, $uid)`, `invitations->create($customerId, $email, $roleId, $acceptUrl)`,
+    `forms->createUpload(…)`, `forms->submit($formId, $answers, $recaptchaToken)`, …); arrays where a route takes
+    many optional fields (`signUp()`, `account->update()`, `carts->update()`). Field names follow the API, which uses
+    snake_case for the Billing, Affiliates and Partners bodies and camelCase elsewhere.
+11. **The hosted sign-in page takes the channel's numeric id** (`$channel->channel->get()->id`), as the page's route
+    does; `authorizationUrl()` refuses anything else.
+12. **Tracking events get the current time as `timestamp`** when it is left out; the API requires one.
