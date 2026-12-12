@@ -1,8 +1,9 @@
 {
     "name": "ominity/ominity-api-php",
-    "description": "Ominity API library for PHP.",
+    "description": "Ominity API library for PHP: the Channel API, the Admin API and the legacy API.",
     "homepage": "https://www.ominity.com/",
     "license": "BSD-2-Clause",
+    "keywords": ["ominity", "api", "commerce", "headless", "channel api", "admin api"],
     "autoload": {
         "psr-4": {
             "Ominity\\Api\\": "src/"
@@ -21,24 +22,27 @@
         }
     ],
     "require": {
-        "php": "^7.2|^8.0",
+        "php": "^8.2",
         "ext-curl": "*",
         "ext-json": "*",
         "ext-openssl": "*",
         "composer/ca-bundle": "^1.2"
     },
     "require-dev": {
-        "eloquent/liberator": "^2.0||^3.0",
         "friendsofphp/php-cs-fixer": "^3.0",
-        "guzzlehttp/guzzle": "^6.3 || ^7.0",
-        "phpstan/phpstan": "^1.4",
-        "phpunit/phpunit": "^8.5 || ^9.5"
+        "guzzlehttp/guzzle": "^7.0",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^11.0"
+    },
+    "suggest": {
+        "guzzlehttp/guzzle": "Used as the HTTP client when installed (with retries on connection failures); cURL is used otherwise."
     },
     "config": {
         "sort-packages": true
     },
     "scripts": {
-        "test": "./vendor/bin/phpunit tests",
+        "test": "./vendor/bin/phpunit",
+        "analyse": "./vendor/bin/phpstan analyse --memory-limit=1G",
         "format": "./vendor/bin/php-cs-fixer fix --allow-risky=yes"
     }
 }

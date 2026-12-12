@@ -15,7 +15,7 @@ class CompatibilityCheckerTest extends \PHPUnit\Framework\TestCase
         parent::setUp();
 
         $this->checker = $this->getMockBuilder(CompatibilityChecker::class)
-            ->setMethods([
+            ->onlyMethods([
                 "satisfiesPhpVersion",
                 "satisfiesJsonExtension",
             ])
@@ -27,7 +27,7 @@ class CompatibilityCheckerTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\Ominity\Api\Exceptions\IncompatiblePlatform::class);
         $this->checker->expects($this->once())
             ->method("satisfiesPhpVersion")
-            ->will($this->returnValue(false)); // Fail
+            ->willReturn(false); // Fail
 
         $this->checker->expects($this->never())
             ->method("satisfiesJsonExtension");
@@ -40,11 +40,11 @@ class CompatibilityCheckerTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\Ominity\Api\Exceptions\IncompatiblePlatform::class);
         $this->checker->expects($this->once())
             ->method("satisfiesPhpVersion")
-            ->will($this->returnValue(true));
+            ->willReturn(true);
 
         $this->checker->expects($this->once())
             ->method("satisfiesJsonExtension")
-            ->will($this->returnValue(false)); // Fail
+            ->willReturn(false); // Fail
 
         $this->checker->checkCompatibility();
     }

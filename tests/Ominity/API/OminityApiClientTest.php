@@ -2,7 +2,6 @@
 
 namespace Tests\Ominity\Api;
 
-use Eloquent\Liberator\Liberator;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
@@ -155,10 +154,11 @@ class OminityApiClientTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('testfoobarfoobarfoobarfoobarfoob', $serialized, "API key should not be in serialized data or it will end up in caches.");
 
         /** @var OminityApiClient $client_copy */
-        $client_copy = Liberator::liberate(unserialize($serialized));
+        $client_copy = unserialize($serialized);
+        $read = fn (string $property) => (fn () => $this->{$property})->call($client_copy);
 
-        $this->assertEmpty($client_copy->apiKey, "API key should not have been remembered");
-        $this->assertInstanceOf(Guzzle6And7HttpAdapter::class, $client_copy->httpClient, "A Guzzle client should have been set.");
+        $this->assertEmpty($read('apiKey'), "API key should not have been remembered");
+        $this->assertInstanceOf(Guzzle6And7HttpAdapter::class, $read('httpClient'), "A Guzzle client should have been set.");
         $this->assertNull($client_copy->usesOAuth());
         $this->assertEquals("https://myominityproxy.local", $client_copy->getApiEndpoint(), "The API endpoint should be remembered");
 
