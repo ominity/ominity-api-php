@@ -6,6 +6,7 @@ namespace Tests\Ominity\Admin;
 
 use Ominity\Api\Admin\AdminClient;
 use Ominity\Api\Client\ApiException;
+use Ominity\Api\Client\RequestOptions;
 use PHPUnit\Framework\TestCase;
 use Tests\Ominity\TestHelpers\MockHttpAdapter;
 
@@ -45,6 +46,35 @@ final class AdminClientTest extends TestCase
         $result = $admin->graphql('{ products { nodes { id } } }');
         $this->assertSame('POST', $http->last()['method']);
         $this->assertSame(7, $result->data['products']['nodes'][0]['id']);
+    }
+
+    public function testInvoiceWritesSendIfMatchAndTheirIdempotencyKey(): void
+    {
+        $http = new MockHttpAdapter(
+            MockHttpAdapter::json(['resource' => 'invoice', 'id' => 42, 'status' => 'unpaid', 'paymentId' => 9], 200, ['X-Execution-Id' => 'exec-1']),
+            MockHttpAdapter::json(['resource' => 'order', 'id' => 7]),
+            MockHttpAdapter::json(['status' => 422, 'code' => 'invoice.not_draft', 'title' => 'Unprocessable Entity', 'detail' => 'Validation failed for the request', 'errors' => ['invoice' => ['Only draft invoices can be issued.']]], 422),
+        );
+        $admin = new AdminClient('https://shop.example.test', 'admin_key', $http);
+
+        $invoice = $admin->invoices->recordPayment(42, ['amount' => 50, 'reference' => 'NW-1'], new RequestOptions('nw-pay-1', '"abc"'));
+        $this->assertSame('POST', $http->last()['method']);
+        $this->assertSame('https://shop.example.test/api/admin/v1/commerce/invoices/42/payments', $http->last()['url']);
+        $this->assertSame('"abc"', $http->lastHeader('If-Match'));
+        $this->assertSame('nw-pay-1', $http->lastHeader('Idempotency-Key'));
+        $this->assertSame(9, $invoice->paymentId);
+        $this->assertSame('exec-1', $invoice->executionId());
+
+        $admin->orders->removeLine(7, 3);
+        $this->assertSame('DELETE', $http->last()['method']);
+        $this->assertSame('https://shop.example.test/api/admin/v1/commerce/orders/7/lines/3', $http->last()['url']);
+
+        try {
+            $admin->invoices->issue(42);
+            $this->fail('Expected an ApiException.');
+        } catch (ApiException $exception) {
+            $this->assertSame('invoice.not_draft', $exception->errorCode);
+        }
     }
 
     public function testAnyRouteThroughRequest(): void

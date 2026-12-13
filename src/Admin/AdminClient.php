@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Ominity\Api\Admin;
 
+use Ominity\Api\Admin\Endpoints\Commerce\CreditNotesEndpoint;
+use Ominity\Api\Admin\Endpoints\Commerce\InvoicesEndpoint;
+use Ominity\Api\Admin\Endpoints\Commerce\OrdersEndpoint;
 use Ominity\Api\Client\ApiException;
 use Ominity\Api\Client\BaseClient;
 use Ominity\Api\Client\HttpMethod;
@@ -17,17 +20,28 @@ use Ominity\Api\Idempotency\IdempotencyKeyGeneratorContract;
  * The Admin API (`{baseUrl}/api/admin/v1`): server-side work with an admin key and its scopes. Server use only.
  *
  * Every record type the key may read has a list and a single row ({@see records()}), and {@see graphql()} reads several
- * at once. Writes come with the Admin API's next phases; call any other route with {@see request()}.
+ * at once. {@see $orders}, {@see $invoices} and {@see $creditNotes} also write; more record types follow with the
+ * Admin API's next phases, and {@see request()} calls any other route.
  *
  * ```php
  * $admin = new AdminClient('https://shop.example.test', $adminKey);
  * $orders = $admin->records('commerce/orders')->list(['filter' => ['status' => 'paid'], 'limit' => 50]);
  * $product = $admin->records('commerce/products')->get(42, ['include' => 'offers']);
+ * $invoice = $admin->invoices->issue(1042, send: true);
  * ```
  */
 final class AdminClient extends BaseClient
 {
     public const API_PREFIX = '/api/admin/v1';
+
+    /** Orders: reads, drafting, changing, confirming and cancelling. */
+    public readonly OrdersEndpoint $orders;
+
+    /** Invoices: reads, drafts, issuing, payments, crediting and the PDF. */
+    public readonly InvoicesEndpoint $invoices;
+
+    /** Credit notes: reads, drafts, issuing, sending and the PDF. */
+    public readonly CreditNotesEndpoint $creditNotes;
 
     private ?string $key = null;
 
@@ -43,6 +57,10 @@ final class AdminClient extends BaseClient
         ?IdempotencyKeyGeneratorContract $idempotencyKeyGenerator = null,
     ) {
         parent::__construct($baseUrl, $httpClient, $idempotencyKeyGenerator);
+
+        $this->orders = new OrdersEndpoint($this);
+        $this->invoices = new InvoicesEndpoint($this);
+        $this->creditNotes = new CreditNotesEndpoint($this);
 
         if ($key !== null) {
             $this->setKey($key);
