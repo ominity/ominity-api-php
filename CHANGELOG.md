@@ -13,7 +13,7 @@ project uses [semantic versioning](https://semver.org/).
   subscriptions, cart and checkout, the catalogue, content and routes, tracking, VAT numbers, GraphQL and the Blog,
   Knowledgebase, Bookings, Forms, Affiliates and Partners modules.
 - Finding a menu by its exact identifier, and the answer of a form's file field from its upload.
-- A client for the Admin API, with what the Admin API offers today.
+- A client for the Admin API: read every kind of record the key may see, one by one, page by page or with GraphQL.
 - Each answer tells which execution handled it, the context it was answered in, the rate limits and, for GraphQL, the
   cost of the query.
 - Every error carries its code, the fields at fault, a link to the documentation, the execution and how long to wait

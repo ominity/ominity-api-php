@@ -25,6 +25,28 @@ final class AdminClientTest extends TestCase
         $this->assertSame(['commerce.orders.view'], $key->scopes);
     }
 
+    public function testRecordsOfATypeAndGraphQL(): void
+    {
+        $http = new MockHttpAdapter(
+            MockHttpAdapter::json(['_embedded' => ['products' => [['resource' => 'product', 'id' => 7, 'sku' => 'NW-7']]], 'count' => 1, '_links' => []]),
+            MockHttpAdapter::json(['resource' => 'product', 'id' => 7, 'sku' => 'NW-7']),
+            MockHttpAdapter::json(['data' => ['products' => ['nodes' => [['id' => 7]]]]]),
+        );
+        $admin = new AdminClient('https://shop.example.test', 'admin_key', $http);
+
+        $page = $admin->records('commerce/products')->list(['filter' => ['sku' => 'NW-7'], 'limit' => 5]);
+        $this->assertSame('https://shop.example.test/api/admin/v1/commerce/products?filter%5Bsku%5D=NW-7&limit=5', $http->last()['url']);
+        $this->assertSame('NW-7', $page->items()[0]->sku);
+
+        $product = $admin->records('/commerce/products/')->get(7, ['include' => 'offers']);
+        $this->assertSame('https://shop.example.test/api/admin/v1/commerce/products/7?include=offers', $http->last()['url']);
+        $this->assertSame('NW-7', $product->sku);
+
+        $result = $admin->graphql('{ products { nodes { id } } }');
+        $this->assertSame('POST', $http->last()['method']);
+        $this->assertSame(7, $result->data['products']['nodes'][0]['id']);
+    }
+
     public function testAnyRouteThroughRequest(): void
     {
         $http = new MockHttpAdapter();

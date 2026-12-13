@@ -7,6 +7,8 @@ namespace Ominity\Api\Admin;
 use Ominity\Api\Client\ApiException;
 use Ominity\Api\Client\BaseClient;
 use Ominity\Api\Client\HttpMethod;
+use Ominity\Api\Client\ReadEndpoint;
+use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 use Ominity\Api\HttpAdapter\ResponseAwareHttpAdapterInterface;
 use Ominity\Api\Idempotency\IdempotencyKeyGeneratorContract;
@@ -14,12 +16,13 @@ use Ominity\Api\Idempotency\IdempotencyKeyGeneratorContract;
 /**
  * The Admin API (`{baseUrl}/api/admin/v1`): server-side work with an admin key and its scopes. Server use only.
  *
- * The Admin API has `whoami` today; endpoints are added here as the API grows. Until then, call any route with
- * {@see request()}.
+ * Every record type the key may read has a list and a single row ({@see records()}), and {@see graphql()} reads several
+ * at once. Writes come with the Admin API's next phases; call any other route with {@see request()}.
  *
  * ```php
  * $admin = new AdminClient('https://shop.example.test', $adminKey);
- * $key = $admin->whoami();
+ * $orders = $admin->records('commerce/orders')->list(['filter' => ['status' => 'paid'], 'limit' => 50]);
+ * $product = $admin->records('commerce/products')->get(42, ['include' => 'offers']);
  * ```
  */
 final class AdminClient extends BaseClient
@@ -76,6 +79,38 @@ final class AdminClient extends BaseClient
     public function whoami(): Resource
     {
         return Resource::fromResponse($this->request(HttpMethod::Get, 'whoami'));
+    }
+
+    /**
+     * The reads of a record type by its path (`commerce/products`, `commerce/orders`, `bookings/events`; the Admin API
+     * reference lists them): `list()` with `filter`, `sort`, `include`, `search`, `page` and `limit` (at most 250), and
+     * `get($id)`. The key needs the type's scope, or none for reference data.
+     */
+    public function records(string $path): ReadEndpoint
+    {
+        return new ReadEndpoint($this, trim($path, '/'));
+    }
+
+    /**
+     * `POST graphql`: reads over the same record types, only those the key's scopes allow. GraphQL errors come back in
+     * `errors`.
+     *
+     * @param array<string, mixed> $variables
+     * @throws ApiException
+     */
+    public function graphql(string $query, array $variables = [], ?string $operationName = null, ?RequestOptions $options = null): Resource
+    {
+        $body = ['query' => $query];
+
+        if ($variables !== []) {
+            $body['variables'] = $variables;
+        }
+
+        if ($operationName !== null) {
+            $body['operationName'] = $operationName;
+        }
+
+        return Resource::fromResponse($this->request(HttpMethod::Post, 'graphql', [], $body, $options));
     }
 
     protected function authenticationHeaders(): array
