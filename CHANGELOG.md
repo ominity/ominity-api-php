@@ -26,7 +26,7 @@ project uses [semantic versioning](https://semver.org/).
 - Writes carry an idempotency key; reads no longer do.
 
 ### Deprecated
-- The client of the legacy API. It keeps working as before until the legacy API's sunset date; see the upgrade guide.
+- The client of the legacy API. It keeps working as before; the legacy API has no end date. See the upgrade guide.
 
 ### Removed
 - Support for PHP 7.2 to 8.1 and Guzzle 6.

@@ -257,8 +257,8 @@ $channel = new ChannelClient('https://shop.example.test', $key, null, new \Guzzl
 
 ## Legacy client (deprecated)
 
-`Ominity\Api\OminityApiClient` talks to the legacy API and works as in 1.x. It is deprecated and stays until the
-legacy API's sunset date; see [UPGRADE-2.0.md](UPGRADE-2.0.md) to move off it.
+`Ominity\Api\OminityApiClient` talks to the legacy API and works as in 1.x. It is deprecated and stays as long as
+the legacy API does (no end date); see [UPGRADE-2.0.md](UPGRADE-2.0.md) to move off it.
 
 ```php
 $ominity = new \Ominity\Api\OminityApiClient();

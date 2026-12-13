@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Storefronts, apps, their servers | `OminityApiClient` on `/api/v1` | `Ominity\Api\Channel\ChannelClient` on `/api/channel/v1` |
 | Administration from a server | `OminityApiClient` with an admin key | `Ominity\Api\Admin\AdminClient` on `/api/admin/v1` (`whoami` today) |
-| Legacy API | `OminityApiClient` | `OminityApiClient`, unchanged and deprecated until the legacy API's sunset date |
+| Legacy API | `OminityApiClient` | `OminityApiClient`, unchanged and deprecated; the legacy API has no end date |
 
 Nothing forces you to move at once: after `composer require ominity/ominity-api-php:^2.0` your `OminityApiClient` code
 keeps working. Move call by call.
