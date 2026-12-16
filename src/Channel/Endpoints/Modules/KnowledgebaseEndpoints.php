@@ -13,7 +13,7 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * The Knowledgebase module (`knowledgebase/…`): what the requester may read (the key's channel, the signed-in user
+ * The Knowledgebase module (`extensions/knowledgebase/…`): what the requester may read (the key's channel, the signed-in user
  * and their customers decide).
  */
 final class KnowledgebaseEndpoints extends Endpoint
@@ -28,9 +28,9 @@ final class KnowledgebaseEndpoints extends Endpoint
     {
         parent::__construct($client);
 
-        $this->articles = new ReadEndpoint($client, 'knowledgebase/articles', 'knowledgebaseArticles');
-        $this->categories = new ReadEndpoint($client, 'knowledgebase/categories', 'knowledgebaseCategories');
-        $this->tags = new ReadEndpoint($client, 'knowledgebase/tags', 'knowledgebaseTags');
+        $this->articles = new ReadEndpoint($client, 'extensions/knowledgebase/articles', 'knowledgebaseArticles');
+        $this->categories = new ReadEndpoint($client, 'extensions/knowledgebase/categories', 'knowledgebaseCategories');
+        $this->tags = new ReadEndpoint($client, 'extensions/knowledgebase/tags', 'knowledgebaseTags');
     }
 
     /**
@@ -42,7 +42,7 @@ final class KnowledgebaseEndpoints extends Endpoint
      */
     public function sendFeedback(int|string $articleId, array $data, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('knowledgebase/articles/%s/feedbacks', $articleId), $data, $options);
+        return $this->postResource($this->path('extensions/knowledgebase/articles/%s/feedbacks', $articleId), $data, $options);
     }
 
     /**
@@ -53,6 +53,6 @@ final class KnowledgebaseEndpoints extends Endpoint
      */
     public function passages(string $question, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage('knowledgebase/passages', ['question' => $question] + $query, 'knowledgebasePassages', $options);
+        return $this->getPage('extensions/knowledgebase/passages', ['question' => $question] + $query, 'knowledgebasePassages', $options);
     }
 }

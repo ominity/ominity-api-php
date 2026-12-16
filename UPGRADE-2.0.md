@@ -49,7 +49,7 @@ $channel->setLanguage('nl');
 
 ## 3. Map the calls
 
-Most paths stay the same below the prefix; module paths lose `modules/`.
+Most paths stay the same below the prefix; module paths move from `modules/` to `extensions/`.
 
 | 1.x | 2.0 |
 | --- | --- |
@@ -60,7 +60,7 @@ Most paths stay the same below the prefix; module paths lose `modules/`.
 | `$ominity->commerce->customers->addresses->…ForId($customerId, …)` | `$channel->commerce->customers->addresses->list($customerId)` / `create()` / `update()` / `delete()` |
 | `$ominity->commerce->invoices->get()` / PDF | `$channel->commerce->invoices->get()` / `->pdf()` (`->body` holds the bytes) |
 | `$ominity->cms->pages`, `->menus`, `->layouts`, `->routes` | `$channel->cms->pages`, `->menus`, `->layouts`, `->routes` (`->resolve($path)`) |
-| `$ominity->modules->blog->posts` | `$channel->blog->posts` (path `blog/posts`, was `modules/blog/posts`) |
+| `$ominity->modules->blog->posts` | `$channel->blog->posts` (path `extensions/blog/posts`, was `modules/blog/posts`) |
 | `$ominity->modules->knowledgebase->…`, `->bookings`, `->forms` | `$channel->knowledgebase`, `->bookings`, `->forms` |
 | `$ominity->commerce->customers->subscriptions->…` | `$channel->subscriptions->…($customerId, …)` |
 | `$ominity->settings->languages` / `->countries` / currencies | `$channel->channel->languages()` / `->countries()` / `->currencies()` (what the channel offers) |

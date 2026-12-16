@@ -11,7 +11,7 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * The Affiliates module (`affiliates/customers/{customer}/…`), for the customer of the signed-in user:
+ * The Affiliates module (`extensions/affiliates/customers/{customer}/…`), for the customer of the signed-in user:
  *
  * - as a client: its affiliate (`affiliate`), looking one up, and the invitations of affiliates;
  * - as an affiliate: its clients (`affiliate-clients`) and how it is settled (`affiliate-settlement`).
@@ -25,7 +25,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function affiliate(int|string $customerId, ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('affiliates/customers/%s/affiliate', $customerId), [], $options);
+        return $this->getResource($this->path('extensions/affiliates/customers/%s/affiliate', $customerId), [], $options);
     }
 
     /**
@@ -35,7 +35,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function setAffiliate(int|string $customerId, string $affiliateCode, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('affiliates/customers/%s/affiliate', $customerId), ['affiliateCode' => $affiliateCode], $options);
+        return $this->postResource($this->path('extensions/affiliates/customers/%s/affiliate', $customerId), ['affiliateCode' => $affiliateCode], $options);
     }
 
     /**
@@ -43,7 +43,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function removeAffiliate(int|string $customerId, ?RequestOptions $options = null): Resource
     {
-        return $this->deleteResource($this->path('affiliates/customers/%s/affiliate', $customerId), $options);
+        return $this->deleteResource($this->path('extensions/affiliates/customers/%s/affiliate', $customerId), $options);
     }
 
     /**
@@ -53,7 +53,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function lookup(int|string $customerId, string $code, ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('affiliates/customers/%s/affiliate/lookup', $customerId), ['code' => $code], $options);
+        return $this->getResource($this->path('extensions/affiliates/customers/%s/affiliate/lookup', $customerId), ['code' => $code], $options);
     }
 
     /**
@@ -64,7 +64,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function invitations(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('affiliates/customers/%s/affiliate/invitations', $customerId), $query, 'relationships', $options);
+        return $this->getPage($this->path('extensions/affiliates/customers/%s/affiliate/invitations', $customerId), $query, 'relationships', $options);
     }
 
     /**
@@ -72,7 +72,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function acceptInvitation(int|string $customerId, int|string $relationshipId, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('affiliates/customers/%s/affiliate/invitations/%s/accept', $customerId, $relationshipId), [], $options);
+        return $this->postResource($this->path('extensions/affiliates/customers/%s/affiliate/invitations/%s/accept', $customerId, $relationshipId), [], $options);
     }
 
     /**
@@ -80,7 +80,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function declineInvitation(int|string $customerId, int|string $relationshipId, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('affiliates/customers/%s/affiliate/invitations/%s/decline', $customerId, $relationshipId), [], $options);
+        return $this->postResource($this->path('extensions/affiliates/customers/%s/affiliate/invitations/%s/decline', $customerId, $relationshipId), [], $options);
     }
 
     /**
@@ -90,7 +90,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function settlement(int|string $customerId, ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('affiliates/customers/%s/affiliate-settlement', $customerId), [], $options);
+        return $this->getResource($this->path('extensions/affiliates/customers/%s/affiliate-settlement', $customerId), [], $options);
     }
 
     /**
@@ -99,7 +99,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function updateSettlement(int|string $customerId, string $method, ?RequestOptions $options = null): Resource
     {
-        return $this->putResource($this->path('affiliates/customers/%s/affiliate-settlement', $customerId), ['method' => $method], $options);
+        return $this->putResource($this->path('extensions/affiliates/customers/%s/affiliate-settlement', $customerId), ['method' => $method], $options);
     }
 
     /**
@@ -110,7 +110,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function clients(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('affiliates/customers/%s/affiliate-clients', $customerId), $query, 'relationships', $options);
+        return $this->getPage($this->path('extensions/affiliates/customers/%s/affiliate-clients', $customerId), $query, 'relationships', $options);
     }
 
     /**
@@ -121,7 +121,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function addClient(int|string $customerId, array $data, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('affiliates/customers/%s/affiliate-clients', $customerId), $data, $options);
+        return $this->postResource($this->path('extensions/affiliates/customers/%s/affiliate-clients', $customerId), $data, $options);
     }
 
     /**
@@ -133,7 +133,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function createClientAccount(int|string $customerId, array $data, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('affiliates/customers/%s/affiliate-clients/accounts', $customerId), $data, $options);
+        return $this->postResource($this->path('extensions/affiliates/customers/%s/affiliate-clients/accounts', $customerId), $data, $options);
     }
 
     /**
@@ -144,7 +144,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function inviteClientOwner(int|string $customerId, int|string $clientId, array $data = [], ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('affiliates/customers/%s/affiliate-clients/accounts/%s/owner-invitation', $customerId, $clientId), $data, $options);
+        return $this->postResource($this->path('extensions/affiliates/customers/%s/affiliate-clients/accounts/%s/owner-invitation', $customerId, $clientId), $data, $options);
     }
 
     /**
@@ -152,7 +152,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function client(int|string $customerId, int|string $relationshipId, ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('affiliates/customers/%s/affiliate-clients/%s', $customerId, $relationshipId), [], $options);
+        return $this->getResource($this->path('extensions/affiliates/customers/%s/affiliate-clients/%s', $customerId, $relationshipId), [], $options);
     }
 
     /**
@@ -160,7 +160,7 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function removeClient(int|string $customerId, int|string $relationshipId, ?RequestOptions $options = null): Resource
     {
-        return $this->deleteResource($this->path('affiliates/customers/%s/affiliate-clients/%s', $customerId, $relationshipId), $options);
+        return $this->deleteResource($this->path('extensions/affiliates/customers/%s/affiliate-clients/%s', $customerId, $relationshipId), $options);
     }
 
     /**
@@ -171,6 +171,6 @@ final class AffiliatesEndpoint extends Endpoint
      */
     public function updateClientBilling(int|string $customerId, int|string $relationshipId, string $billing, ?RequestOptions $options = null): Resource
     {
-        return $this->putResource($this->path('affiliates/customers/%s/affiliate-clients/%s/billing', $customerId, $relationshipId), ['billing' => $billing], $options);
+        return $this->putResource($this->path('extensions/affiliates/customers/%s/affiliate-clients/%s/billing', $customerId, $relationshipId), ['billing' => $billing], $options);
     }
 }

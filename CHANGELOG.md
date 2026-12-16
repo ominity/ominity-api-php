@@ -26,6 +26,7 @@ project uses [semantic versioning](https://semver.org/).
 ### Changed
 - PHP 8.2 or later is required.
 - Writes carry an idempotency key; reads no longer do.
+- Extension endpoints are called under `/extensions/` (for example `/api/channel/v1/extensions/bookings/...`).
 
 ### Deprecated
 - The client of the legacy API. It keeps working as before; the legacy API has no end date. See the upgrade guide.

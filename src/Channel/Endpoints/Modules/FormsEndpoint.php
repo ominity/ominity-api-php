@@ -10,7 +10,7 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * The Forms module (`forms/…`): published forms, file uploads for them and submissions.
+ * The Forms module (`extensions/forms/…`): published forms, file uploads for them and submissions.
  *
  * A file field is answered in two steps: {@see createUpload()} gives a presigned URL, the file is `PUT` there with
  * the answered `headers`, and the submission carries {@see fileAnswer()} as the field's answer.
@@ -25,7 +25,7 @@ final class FormsEndpoint extends Endpoint
      */
     public function get(int|string $formId, array $query = [], ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('forms/%s', $formId), $query, $options);
+        return $this->getResource($this->path('extensions/forms/%s', $formId), $query, $options);
     }
 
     /**
@@ -37,7 +37,7 @@ final class FormsEndpoint extends Endpoint
      */
     public function submit(int|string $formId, array $answers, ?string $recaptchaToken = null, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('forms/%s/submissions', $formId), array_filter([
+        return $this->postResource($this->path('extensions/forms/%s/submissions', $formId), array_filter([
             'data' => $answers,
             'recaptchaToken' => $recaptchaToken,
         ], fn (mixed $value): bool => $value !== null), $options);
@@ -55,7 +55,7 @@ final class FormsEndpoint extends Endpoint
      */
     public function createUpload(int|string $formId, string $field, string $filename, string $mimeType, int $size, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('forms/%s/uploads', $formId), [
+        return $this->postResource($this->path('extensions/forms/%s/uploads', $formId), [
             'field' => $field,
             'filename' => $filename,
             'mimeType' => $mimeType,

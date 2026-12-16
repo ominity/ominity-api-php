@@ -100,7 +100,7 @@ final class AdminClient extends BaseClient
     }
 
     /**
-     * The reads of a record type by its path (`commerce/products`, `commerce/orders`, `bookings/events`; the Admin API
+     * The reads of a record type by its path (`commerce/products`, `commerce/orders`, `extensions/bookings/events`; the Admin API
      * reference lists them): `list()` with `filter`, `sort`, `include`, `search`, `page` and `limit` (at most 250), and
      * `get($id)`. The key needs the type's scope, or none for reference data.
      */

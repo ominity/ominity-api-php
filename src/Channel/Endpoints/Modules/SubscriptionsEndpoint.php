@@ -11,7 +11,7 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * The Subscriptions module (`subscriptions/customers/{customer}/…`), with the customer permissions of the signed-in
+ * The Subscriptions module (`extensions/subscriptions/customers/{customer}/…`), with the customer permissions of the signed-in
  * user.
  */
 final class SubscriptionsEndpoint extends Endpoint
@@ -22,7 +22,7 @@ final class SubscriptionsEndpoint extends Endpoint
      */
     public function list(int|string $customerId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('subscriptions/customers/%s', $customerId), $query, 'subscriptions', $options);
+        return $this->getPage($this->path('extensions/subscriptions/customers/%s', $customerId), $query, 'subscriptions', $options);
     }
 
     /**
@@ -31,7 +31,7 @@ final class SubscriptionsEndpoint extends Endpoint
      */
     public function get(int|string $customerId, int|string $subscriptionId, array $query = [], ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('subscriptions/customers/%s/%s', $customerId, $subscriptionId), $query, $options);
+        return $this->getResource($this->path('extensions/subscriptions/customers/%s/%s', $customerId, $subscriptionId), $query, $options);
     }
 
     /**
@@ -43,7 +43,7 @@ final class SubscriptionsEndpoint extends Endpoint
      */
     public function cancel(int|string $customerId, int|string $subscriptionId, array $data = [], ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('subscriptions/customers/%s/%s/cancellation', $customerId, $subscriptionId), $data, $options);
+        return $this->postResource($this->path('extensions/subscriptions/customers/%s/%s/cancellation', $customerId, $subscriptionId), $data, $options);
     }
 
     /**
@@ -53,7 +53,7 @@ final class SubscriptionsEndpoint extends Endpoint
      */
     public function revokeCancellation(int|string $customerId, int|string $subscriptionId, ?RequestOptions $options = null): Resource
     {
-        return $this->deleteResource($this->path('subscriptions/customers/%s/%s/cancellation', $customerId, $subscriptionId), $options);
+        return $this->deleteResource($this->path('extensions/subscriptions/customers/%s/%s/cancellation', $customerId, $subscriptionId), $options);
     }
 
     /**
@@ -63,7 +63,7 @@ final class SubscriptionsEndpoint extends Endpoint
      */
     public function changeOptions(int|string $customerId, int|string $subscriptionId, ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('subscriptions/customers/%s/%s/options', $customerId, $subscriptionId), [], $options);
+        return $this->getResource($this->path('extensions/subscriptions/customers/%s/%s/options', $customerId, $subscriptionId), [], $options);
     }
 
     /**
@@ -75,7 +75,7 @@ final class SubscriptionsEndpoint extends Endpoint
      */
     public function quoteChange(int|string $customerId, int|string $subscriptionId, array $data, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('subscriptions/customers/%s/%s/changes/quote', $customerId, $subscriptionId), $data, $options);
+        return $this->postResource($this->path('extensions/subscriptions/customers/%s/%s/changes/quote', $customerId, $subscriptionId), $data, $options);
     }
 
     /**
@@ -86,7 +86,7 @@ final class SubscriptionsEndpoint extends Endpoint
      */
     public function createChange(int|string $customerId, int|string $subscriptionId, array $data, ?RequestOptions $options = null): Resource
     {
-        return $this->postResource($this->path('subscriptions/customers/%s/%s/changes', $customerId, $subscriptionId), $data, $options);
+        return $this->postResource($this->path('extensions/subscriptions/customers/%s/%s/changes', $customerId, $subscriptionId), $data, $options);
     }
 
     /**
@@ -96,6 +96,6 @@ final class SubscriptionsEndpoint extends Endpoint
      */
     public function cancelChange(int|string $customerId, int|string $subscriptionId, int|string $changeId, ?RequestOptions $options = null): Resource
     {
-        return $this->deleteResource($this->path('subscriptions/customers/%s/%s/changes/%s', $customerId, $subscriptionId, $changeId), $options);
+        return $this->deleteResource($this->path('extensions/subscriptions/customers/%s/%s/changes/%s', $customerId, $subscriptionId, $changeId), $options);
     }
 }

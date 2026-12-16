@@ -13,7 +13,7 @@ use Ominity\Api\Client\RequestOptions;
 use Ominity\Api\Client\Resource;
 
 /**
- * The Bookings module (`bookings/…`): enabled events, their occurrences with places left, and locations. Booking
+ * The Bookings module (`extensions/bookings/…`): enabled events, their occurrences with places left, and locations. Booking
  * goes through the cart and checkout (an occurrence is an offer like any other).
  */
 final class BookingsEndpoints extends Endpoint
@@ -26,8 +26,8 @@ final class BookingsEndpoints extends Endpoint
     {
         parent::__construct($client);
 
-        $this->events = new ReadEndpoint($client, 'bookings/events', 'bookingsEvents');
-        $this->locations = new ReadEndpoint($client, 'bookings/locations', 'bookingsLocations');
+        $this->events = new ReadEndpoint($client, 'extensions/bookings/events', 'bookingsEvents');
+        $this->locations = new ReadEndpoint($client, 'extensions/bookings/locations', 'bookingsLocations');
     }
 
     /**
@@ -36,7 +36,7 @@ final class BookingsEndpoints extends Endpoint
      */
     public function occurrences(int|string $eventId, array $query = [], ?RequestOptions $options = null): Page
     {
-        return $this->getPage($this->path('bookings/events/%s/occurrences', $eventId), $query, 'bookingsEventOccurrences', $options);
+        return $this->getPage($this->path('extensions/bookings/events/%s/occurrences', $eventId), $query, 'bookingsEventOccurrences', $options);
     }
 
     /**
@@ -45,6 +45,6 @@ final class BookingsEndpoints extends Endpoint
      */
     public function occurrence(int|string $eventId, int|string $occurrenceId, array $query = [], ?RequestOptions $options = null): Resource
     {
-        return $this->getResource($this->path('bookings/events/%s/occurrences/%s', $eventId, $occurrenceId), $query, $options);
+        return $this->getResource($this->path('extensions/bookings/events/%s/occurrences/%s', $eventId, $occurrenceId), $query, $options);
     }
 }
